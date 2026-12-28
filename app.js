@@ -60,73 +60,129 @@ const sb = (window.supabase && cfg.supabase && cfg.supabase.url && cfg.supabase.
   ? window.supabase.createClient(cfg.supabase.url, cfg.supabase.anonKey)
   : null;
 
-// Excel準拠の50試合枠（A/B各50枠表示に対応）
-const BASE_SCHEDULE = [
-  { no: 1, time: "09:00", stage: "league1", group: "A", a: "RISING SUN", b: "大村BLAZE" },
-  { no: 2, time: "09:00", stage: "league1", group: "A", a: "富任ドッジボールクラブ", b: "周船寺エンジェルス" },
-  { no: 3, time: "09:00", stage: "league1", group: "C", a: "オオハタブレイカーズ", b: "シュネル鍋島" },
-  { no: 4, time: "09:00", stage: "league1", group: "C", a: "ゴールデンファイターズ亀山南", b: "香住丘" },
-  { no: 5, time: "09:35", stage: "league1", group: "A", a: "RISING SUN", b: "あいあいモンキーズ" },
-  { no: 6, time: "09:35", stage: "league1", group: "A", a: "大村BLAZE", b: "富任ドッジボールクラブ" },
-  { no: 7, time: "09:35", stage: "league1", group: "C", a: "オオハタブレイカーズ", b: "福津フェニックス" },
-  { no: 8, time: "09:35", stage: "league1", group: "C", a: "シュネル鍋島", b: "ゴールデンファイターズ亀山南" },
-  { no: 9, time: "10:10", stage: "league1", group: "A", a: "周船寺エンジェルス", b: "あいあいモンキーズ" },
-  { no: 10, time: "10:10", stage: "league1", group: "A", a: "RISING SUN", b: "富任ドッジボールクラブ" },
-  { no: 11, time: "10:10", stage: "league1", group: "C", a: "香住丘", b: "福津フェニックス" },
-  { no: 12, time: "10:10", stage: "league1", group: "C", a: "オオハタブレイカーズ", b: "ゴールデンファイターズ亀山南" },
-  { no: 13, time: "10:45", stage: "league1", group: "A", a: "大村BLAZE", b: "周船寺エンジェルス" },
-  { no: 14, time: "10:45", stage: "league1", group: "A", a: "富任ドッジボールクラブ", b: "あいあいモンキーズ" },
-  { no: 15, time: "10:45", stage: "league1", group: "C", a: "シュネル鍋島", b: "香住丘" },
-  { no: 16, time: "10:45", stage: "league1", group: "C", a: "ゴールデンファイターズ亀山南", b: "福津フェニックス" },
-  { no: 17, time: "11:20", stage: "league1", group: "A", a: "RISING SUN", b: "周船寺エンジェルス" },
-  { no: 18, time: "11:20", stage: "league1", group: "A", a: "大村BLAZE", b: "あいあいモンキーズ" },
-  { no: 19, time: "11:20", stage: "league1", group: "C", a: "オオハタブレイカーズ", b: "香住丘" },
-  { no: 20, time: "11:20", stage: "league1", group: "C", a: "シュネル鍋島", b: "福津フェニックス" },
-  { no: 21, time: "12:50", stage: "league2", group: "1位", a: "A1位", b: "B1位" },
-  { no: 22, time: "12:50", stage: "league2", group: "1位", a: "C1位", b: "D1位" },
-  { no: 23, time: "12:50", stage: "league2", group: "2位", a: "A2位", b: "B2位" },
-  { no: 24, time: "12:50", stage: "league2", group: "2位", a: "C2位", b: "D2位" },
-  { no: 25, time: "13:25", stage: "league2", group: "3位", a: "A3位", b: "B3位" },
-  { no: 26, time: "13:25", stage: "league2", group: "1位", a: "A1位", b: "C1位" },
-  { no: 27, time: "13:25", stage: "league2", group: "1位", a: "B1位", b: "D1位" },
-  { no: 28, time: "13:25", stage: "league2", group: "2位", a: "A2位", b: "C2位" },
-  { no: 29, time: "14:00", stage: "league2", group: "2位", a: "B2位", b: "D2位" },
-  { no: 30, time: "14:00", stage: "league2", group: "3位", a: "A3位", b: "C3位" },
-  { no: 31, time: "14:00", stage: "league2", group: "1位", a: "A1位", b: "D1位" },
-  { no: 32, time: "14:00", stage: "league2", group: "1位", a: "B1位", b: "C1位" },
-  { no: 33, time: "14:35", stage: "league2", group: "2位", a: "A2位", b: "D2位" },
-  { no: 34, time: "14:35", stage: "league2", group: "2位", a: "B2位", b: "C2位" },
-  { no: 35, time: "14:35", stage: "league2", group: "3位", a: "A3位", b: "D3位" },
-  { no: 36, time: "15:15", stage: "tournament", group: "T1", a: "3位-2", b: "4位-1" },
-  { no: 37, time: "15:15", stage: "tournament", group: "T1", a: "3位-1", b: "2位-3" },
-  { no: 38, time: "15:15", stage: "tournament", group: "T1", a: "2位-1", b: "1位-4" },
-  { no: 39, time: "15:15", stage: "tournament", group: "T1", a: "1位-3", b: "2位-2" },
-  { no: 40, time: "15:50", stage: "tournament", group: "T2", a: "1位-1", b: "A36勝者" },
-  { no: 41, time: "15:50", stage: "tournament", group: "T2", a: "A37勝者", b: "1位-2" },
-  { no: 42, time: "15:50", stage: "tournament", group: "T2", a: "A40敗者", b: "A38敗者" },
-  { no: 43, time: "15:50", stage: "tournament", group: "T2", a: "A39敗者", b: "A41敗者" },
-  { no: 44, time: "16:25", stage: "tournament", group: "T3", a: "A40勝者", b: "A38勝者" },
-  { no: 45, time: "16:25", stage: "tournament", group: "T3", a: "A39勝者", b: "A41勝者" },
-  { no: 46, time: "16:25", stage: "tournament", group: "T3", a: "A36敗者", b: "A37敗者" },
-  { no: 47, time: "16:25", stage: "tournament", group: "T3", a: "A42敗者", b: "A43敗者" },
-  { no: 48, time: "17:00", stage: "tournament", group: "FINAL", a: "A42勝者", b: "A43勝者" },
-  { no: 49, time: "17:00", stage: "tournament", group: "FINAL", a: "A44敗者", b: "A45敗者" },
-  { no: 50, time: "17:00", stage: "tournament", group: "FINAL", a: "A44勝者", b: "A45勝者" }
-];
+// Excel「ｽｹｼﾞｭｰﾙ」準拠：Aコート50試合・Bコート50試合を個別に定義
+const SCHEDULE_BY_COURT = {
+  A: [
+    { no: 1, time: "09:00", stage: "league1", group: "A", a: "RISING SUN", b: "大村BLAZE" },
+    { no: 2, time: "09:00", stage: "league1", group: "A", a: "富任ドッジボールクラブ", b: "周船寺エンジェルス" },
+    { no: 3, time: "09:00", stage: "league1", group: "A", a: "オオハタブレイカーズ", b: "シュネル鍋島" },
+    { no: 4, time: "09:00", stage: "league1", group: "A", a: "ゴールデンファイターズ亀山南", b: "香住丘" },
+    { no: 5, time: "09:35", stage: "league1", group: "A", a: "RISING SUN", b: "あいあいモンキーズ" },
+    { no: 6, time: "09:35", stage: "league1", group: "A", a: "大村BLAZE", b: "富任ドッジボールクラブ" },
+    { no: 7, time: "09:35", stage: "league1", group: "A", a: "オオハタブレイカーズ", b: "福津フェニックス" },
+    { no: 8, time: "09:35", stage: "league1", group: "A", a: "シュネル鍋島", b: "ゴールデンファイターズ亀山南" },
+    { no: 9, time: "10:10", stage: "league1", group: "A", a: "周船寺エンジェルス", b: "あいあいモンキーズ" },
+    { no: 10, time: "10:10", stage: "league1", group: "A", a: "RISING SUN", b: "富任ドッジボールクラブ" },
+    { no: 11, time: "10:10", stage: "league1", group: "A", a: "香住丘", b: "福津フェニックス" },
+    { no: 12, time: "10:10", stage: "league1", group: "A", a: "オオハタブレイカーズ", b: "ゴールデンファイターズ亀山南" },
+    { no: 13, time: "10:45", stage: "league1", group: "A", a: "大村BLAZE", b: "周船寺エンジェルス" },
+    { no: 14, time: "10:45", stage: "league1", group: "A", a: "富任ドッジボールクラブ", b: "あいあいモンキーズ" },
+    { no: 15, time: "10:45", stage: "league1", group: "A", a: "シュネル鍋島", b: "香住丘" },
+    { no: 16, time: "10:45", stage: "league1", group: "A", a: "ゴールデンファイターズ亀山南", b: "福津フェニックス" },
+    { no: 17, time: "11:20", stage: "league1", group: "A", a: "RISING SUN", b: "周船寺エンジェルス" },
+    { no: 18, time: "11:20", stage: "league1", group: "A", a: "大村BLAZE", b: "あいあいモンキーズ" },
+    { no: 19, time: "11:20", stage: "league1", group: "A", a: "オオハタブレイカーズ", b: "香住丘" },
+    { no: 20, time: "11:20", stage: "league1", group: "A", a: "シュネル鍋島", b: "福津フェニックス" },
+    { no: 21, time: "12:50", stage: "league2", group: "1位", a: "A1位", b: "B1位" },
+    { no: 22, time: "12:50", stage: "league2", group: "1位", a: "C1位", b: "D1位" },
+    { no: 23, time: "12:50", stage: "league2", group: "2位", a: "A2位", b: "B2位" },
+    { no: 24, time: "12:50", stage: "league2", group: "2位", a: "C2位", b: "D2位" },
+    { no: 25, time: "13:25", stage: "league2", group: "3位", a: "A3位", b: "B3位" },
+    { no: 26, time: "13:25", stage: "league2", group: "1位", a: "A1位", b: "C1位" },
+    { no: 27, time: "13:25", stage: "league2", group: "1位", a: "B1位", b: "D1位" },
+    { no: 28, time: "13:25", stage: "league2", group: "2位", a: "A2位", b: "C2位" },
+    { no: 29, time: "14:00", stage: "league2", group: "2位", a: "B2位", b: "D2位" },
+    { no: 30, time: "14:00", stage: "league2", group: "3位", a: "A3位", b: "C3位" },
+    { no: 31, time: "14:00", stage: "league2", group: "1位", a: "A1位", b: "D1位" },
+    { no: 32, time: "14:00", stage: "league2", group: "1位", a: "B1位", b: "C1位" },
+    { no: 33, time: "14:35", stage: "league2", group: "2位", a: "A2位", b: "D2位" },
+    { no: 34, time: "14:35", stage: "league2", group: "2位", a: "B2位", b: "C2位" },
+    { no: 35, time: "14:35", stage: "league2", group: "3位", a: "A3位", b: "D3位" },
+    { no: 36, time: "15:15", stage: "tournament", group: "T1", a: "3位ー2", b: "4位ー1" },
+    { no: 37, time: "15:15", stage: "tournament", group: "T1", a: "3位ー1", b: "2位ー3" },
+    { no: 38, time: "15:15", stage: "tournament", group: "T1", a: "2位ー1", b: "1位ー4" },
+    { no: 39, time: "15:15", stage: "tournament", group: "T1", a: "1位ー3", b: "2位ー2" },
+    { no: 40, time: "15:50", stage: "tournament", group: "T2", a: "1位ー1", b: "A36勝者" },
+    { no: 41, time: "15:50", stage: "tournament", group: "T2", a: "A37勝者", b: "1位ー2" },
+    { no: 42, time: "15:50", stage: "tournament", group: "T2", a: "A40敗者", b: "A38敗者" },
+    { no: 43, time: "15:50", stage: "tournament", group: "T2", a: "A39敗者", b: "A41敗者" },
+    { no: 44, time: "16:25", stage: "tournament", group: "T3", a: "A40勝者", b: "A38勝者" },
+    { no: 45, time: "16:25", stage: "tournament", group: "T3", a: "A39勝者", b: "A41勝者" },
+    { no: 46, time: "16:25", stage: "tournament", group: "T3", a: "A36敗者", b: "A37敗者" },
+    { no: 47, time: "16:25", stage: "tournament", group: "T3", a: "A42敗者", b: "A43敗者" },
+    { no: 48, time: "17:00", stage: "tournament", group: "FINAL", a: "A42勝者", b: "A43勝者" },
+    { no: 49, time: "17:00", stage: "tournament", group: "FINAL", a: "A44敗者", b: "A45敗者" },
+    { no: 50, time: "17:00", stage: "tournament", group: "FINAL", a: "A44勝者", b: "A45勝者" }
+  ],
+  B: [
+    { no: 1, time: "09:00", stage: "league1", group: "B", a: "高蔵パワードリーム", b: "勝山ドッジファイターズ" },
+    { no: 2, time: "09:00", stage: "league1", group: "B", a: "三股ファイターズ", b: "高取ファイターズ" },
+    { no: 3, time: "09:00", stage: "league1", group: "B", a: "飯倉シャイニングキッズ", b: "ADVANCE☆西大村" },
+    { no: 4, time: "09:00", stage: "league1", group: "B", a: "八雲スターウォーカーズ", b: "添田フレンズ" },
+    { no: 5, time: "09:35", stage: "league1", group: "B", a: "高蔵パワードリーム", b: "リトルWink" },
+    { no: 6, time: "09:35", stage: "league1", group: "B", a: "勝山ドッジファイターズ", b: "三股ファイターズ" },
+    { no: 7, time: "09:35", stage: "league1", group: "B", a: "飯倉シャイニングキッズ", b: "安徳フェニックス" },
+    { no: 8, time: "09:35", stage: "league1", group: "B", a: "ADVANCE☆西大村", b: "八雲スターウォーカーズ" },
+    { no: 9, time: "10:10", stage: "league1", group: "B", a: "高取ファイターズ", b: "リトルWink" },
+    { no: 10, time: "10:10", stage: "league1", group: "B", a: "高蔵パワードリーム", b: "三股ファイターズ" },
+    { no: 11, time: "10:10", stage: "league1", group: "B", a: "添田フレンズ", b: "安徳フェニックス" },
+    { no: 12, time: "10:10", stage: "league1", group: "B", a: "飯倉シャイニングキッズ", b: "八雲スターウォーカーズ" },
+    { no: 13, time: "10:45", stage: "league1", group: "B", a: "勝山ドッジファイターズ", b: "高取ファイターズ" },
+    { no: 14, time: "10:45", stage: "league1", group: "B", a: "三股ファイターズ", b: "リトルWink" },
+    { no: 15, time: "10:45", stage: "league1", group: "B", a: "ADVANCE☆西大村", b: "添田フレンズ" },
+    { no: 16, time: "10:45", stage: "league1", group: "B", a: "八雲スターウォーカーズ", b: "安徳フェニックス" },
+    { no: 17, time: "11:20", stage: "league1", group: "B", a: "高蔵パワードリーム", b: "高取ファイターズ" },
+    { no: 18, time: "11:20", stage: "league1", group: "B", a: "勝山ドッジファイターズ", b: "リトルWink" },
+    { no: 19, time: "11:20", stage: "league1", group: "B", a: "飯倉シャイニングキッズ", b: "添田フレンズ" },
+    { no: 20, time: "11:20", stage: "league1", group: "B", a: "ADVANCE☆西大村", b: "安徳フェニックス" },
+    { no: 21, time: "12:50", stage: "league2", group: "4位", a: "A４位", b: "B４位" },
+    { no: 22, time: "12:50", stage: "league2", group: "4位", a: "C４位", b: "D４位" },
+    { no: 23, time: "12:50", stage: "league2", group: "5位", a: "A５位", b: "B５位" },
+    { no: 24, time: "12:50", stage: "league2", group: "5位", a: "C５位", b: "D５位" },
+    { no: 25, time: "13:25", stage: "league2", group: "3位", a: "C３位", b: "D３位" },
+    { no: 26, time: "13:25", stage: "league2", group: "4位", a: "A４位", b: "C４位" },
+    { no: 27, time: "13:25", stage: "league2", group: "4位", a: "B４位", b: "D４位" },
+    { no: 28, time: "13:25", stage: "league2", group: "5位", a: "A５位", b: "C５位" },
+    { no: 29, time: "14:00", stage: "league2", group: "5位", a: "B５位", b: "D５位" },
+    { no: 30, time: "14:00", stage: "league2", group: "3位", a: "B３位", b: "D３位" },
+    { no: 31, time: "14:00", stage: "league2", group: "4位", a: "A４位", b: "D４位" },
+    { no: 32, time: "14:00", stage: "league2", group: "4位", a: "B４位", b: "C４位" },
+    { no: 33, time: "14:35", stage: "league2", group: "5位", a: "A５位", b: "D５位" },
+    { no: 34, time: "14:35", stage: "league2", group: "5位", a: "B５位", b: "C５位" },
+    { no: 35, time: "14:35", stage: "league2", group: "3位", a: "B３位", b: "C３位" },
+    { no: 36, time: "15:15", stage: "tournament", group: "T1", a: "5位ー2", b: "5位ー3" },
+    { no: 37, time: "15:15", stage: "tournament", group: "T1", a: "5位ー4", b: "5位ー1" },
+    { no: 38, time: "15:15", stage: "tournament", group: "T1", a: "4位ー4", b: "4位ー2" },
+    { no: 39, time: "15:15", stage: "tournament", group: "T1", a: "3位ー4", b: "4位ー3" },
+    { no: 40, time: "15:50", stage: "tournament", group: "T2", a: "2位ー4", b: "B36勝者" },
+    { no: 41, time: "15:50", stage: "tournament", group: "T2", a: "B37勝者", b: "3位ー3" },
+    { no: 42, time: "15:50", stage: "tournament", group: "T2", a: "B40敗者", b: "B38敗者" },
+    { no: 43, time: "15:50", stage: "tournament", group: "T2", a: "B39敗者", b: "B41敗者" },
+    { no: 44, time: "16:25", stage: "tournament", group: "T3", a: "B40勝者", b: "B38勝者" },
+    { no: 45, time: "16:25", stage: "tournament", group: "T3", a: "B39勝者", b: "B41勝者" },
+    { no: 46, time: "16:25", stage: "tournament", group: "T3", a: "B36敗者", b: "B37敗者" },
+    { no: 47, time: "16:25", stage: "tournament", group: "T3", a: "B42敗者", b: "B43敗者" },
+    { no: 48, time: "17:00", stage: "tournament", group: "FINAL", a: "B42勝者", b: "B43勝者" },
+    { no: 49, time: "17:00", stage: "tournament", group: "FINAL", a: "B44敗者", b: "B45敗者" },
+    { no: 50, time: "17:00", stage: "tournament", group: "FINAL", a: "B44勝者", b: "B45勝者" }
+  ]
+};
 
-const initialMatches = BASE_SCHEDULE.flatMap((d) => (["A", "B"]).map((court) => ({
-  id: `M-${court}-${d.no}`,
-  match_no: d.no,
-  time: d.time,
-  stage: d.stage,
-  group_name: d.group,
-  court,
-  team_a: d.a,
-  team_b: d.b,
-  score_a: null,
-  score_b: null,
-  status: "scheduled"
-})));
+const initialMatches = (["A", "B"]).flatMap((court) =>
+  SCHEDULE_BY_COURT[court].map((d) => ({
+    id: `M-${court}-${d.no}`,
+    match_no: d.no,
+    time: d.time,
+    stage: d.stage,
+    group_name: d.group,
+    court,
+    team_a: d.a,
+    team_b: d.b,
+    score_a: null,
+    score_b: null,
+    status: "scheduled"
+  }))
+);
 
 let matches = initialMatches.map((m) => ({ ...m }));
 let teamFilter = "";
@@ -209,6 +265,76 @@ function renderStageSection(targetId, titleText, stageKeyOrNull) {
   sel.addEventListener("change", () => { teamFilter = sel.value; renderAll(); });
 }
 
+function getWinnerName(m) {
+  if (!m || m.status !== "done" || m.score_a == null || m.score_b == null || m.score_a === m.score_b) return null;
+  return m.score_a > m.score_b ? m.team_a : m.team_b;
+}
+
+function renderTournamentBracket() {
+  const el = document.getElementById("panel-tournament");
+  const byCourt = (court) => matches.filter((m) => m.stage === "tournament" && m.court === court).sort((a, b) => a.match_no - b.match_no);
+
+  const buildSide = (court, title) => {
+    const list = byCourt(court);
+    const getM = (no) => list.find((x) => x.match_no === no);
+    const t1 = [36, 37, 38, 39].map(getM).filter(Boolean);
+    const t2 = [40, 41, 42, 43].map(getM).filter(Boolean);
+    const t3 = [44, 45].map(getM).filter(Boolean);
+    const fin = getM(50) || getM(48);
+    const champ = getWinnerName(fin);
+    const runnerUp = fin && champ ? (champ === fin.team_a ? fin.team_b : fin.team_a) : null;
+
+    const nodeHtml = (m, codePrefix) => {
+      if (!m) return "";
+      const winA = m.status === "done" && m.score_a != null && m.score_b != null && m.score_a > m.score_b;
+      const winB = m.status === "done" && m.score_a != null && m.score_b != null && m.score_b > m.score_a;
+      return `
+        <div class="tb-match ${winA || winB ? "is-done" : ""}">
+          <div class="tb-code">${codePrefix}${m.match_no}（${m.time}）</div>
+          <div class="tb-row ${winA ? "is-win" : ""}">
+            <span class="tb-team">${m.team_a}</span>
+            <span class="tb-score ${winA ? "win" : ""}">${m.score_a ?? "-"}</span>
+          </div>
+          <div class="tb-row ${winB ? "is-win" : ""}">
+            <span class="tb-team">${m.team_b}</span>
+            <span class="tb-score ${winB ? "win" : ""}">${m.score_b ?? "-"}</span>
+          </div>
+        </div>
+      `;
+    };
+
+    return `
+      <div class="card tb-card">
+        <h3 class="tb-title">${title}</h3>
+        <div class="tb-grid">
+          <div class="tb-col">${t1.map((m) => nodeHtml(m, court)).join("")}</div>
+          <div class="tb-col">${t2.map((m) => nodeHtml(m, court)).join("")}</div>
+          <div class="tb-col">${t3.map((m) => nodeHtml(m, court)).join("")}</div>
+          <div class="tb-col tb-final-col">
+            ${fin ? nodeHtml(fin, court) : ""}
+            <div class="tb-champ">
+              <div class="tb-champ-badge">🏆 優勝</div>
+              <div class="tb-champ-name">${champ || "未確定"}</div>
+            </div>
+            <div class="tb-runner">
+              <div class="tb-runner-badge">🥈 準優勝</div>
+              <div class="tb-runner-name">${runnerUp || "未確定"}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  el.innerHTML = `
+    <h2 class="section-heading">トーナメント表（GRAND PRIX / CHALLENGE）</h2>
+    <div class="tb-stack">
+      ${buildSide("A", "GRAND PRIX TORNAMENT（Aコート）")}
+      ${buildSide("B", "CHALLENGE TORNAMENT（Bコート）")}
+    </div>
+  `;
+}
+
 function renderResults() {
   const blocks = ["A", "B", "C", "D"].map((g) => {
     const rows = computeGroupStandings(g).map((r, i) => `
@@ -284,7 +410,7 @@ function renderAll() {
   renderStageSection("panel-schedule", "全試合進行表", null);
   renderStageSection("panel-league1", "1次リーグ", "league1");
   renderStageSection("panel-league2", "2次リーグ", "league2");
-  renderStageSection("panel-tournament", "トーナメント", "tournament");
+  renderTournamentBracket();
   renderResults();
   renderRules();
   renderAdmin();
