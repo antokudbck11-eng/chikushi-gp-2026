@@ -247,7 +247,7 @@ function switchTab(tab) {
 }
 document.querySelectorAll(".bottom-nav .tab").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
-function computeStandingsForTeams(teamNames, stageKey, groupFilter = null) {
+function computeStandingsForTeams(teamNames, stageKey, groupFilter = null, courtOnly = null) {
   const uniqueNames = [...new Set(teamNames.filter(Boolean))];
   const map = new Map();
   uniqueNames.forEach((name, idx) => {
@@ -267,6 +267,7 @@ function computeStandingsForTeams(teamNames, stageKey, groupFilter = null) {
   for (const m of matches) {
     if (m.stage !== stageKey) continue;
     if (groupFilter && m.group_name !== groupFilter) continue;
+    if (courtOnly && m.court !== courtOnly) continue;
     if (m.status !== "done" || m.score_a == null || m.score_b == null) continue;
     const a = map.get(m.team_a);
     const b = map.get(m.team_b);
@@ -295,7 +296,7 @@ function computeGroupStandings(groupName) {
   return computeStandingsForTeams(gTeams, "league1", groupName);
 }
 
-function buildMatrixHtml(title, teamNames, stageKey, groupFilter = null) {
+function buildMatrixHtml(title, teamNames, stageKey, groupFilter = null, courtOnly = null) {
   const teams = [...new Set(teamNames.filter(Boolean))];
   if (!teams.length) return "";
 
@@ -303,6 +304,7 @@ function buildMatrixHtml(title, teamNames, stageKey, groupFilter = null) {
   for (const m of matches) {
     if (m.stage !== stageKey) continue;
     if (groupFilter && m.group_name !== groupFilter) continue;
+    if (courtOnly && m.court !== courtOnly) continue;
     if (m.status !== "done" || m.score_a == null || m.score_b == null) continue;
     pairMap.set(`${m.team_a}__${m.team_b}`, { a: m.score_a, b: m.score_b });
     pairMap.set(`${m.team_b}__${m.team_a}`, { a: m.score_b, b: m.score_a });
@@ -322,7 +324,7 @@ function buildMatrixHtml(title, teamNames, stageKey, groupFilter = null) {
     }).join("");
     return `
       <tr>
-        <th class="matrix-team"><span class="num-tag">${rIdx + 1}</span><span>${rowTeam}</span></th>
+        <th class="matrix-team"><span>${rowTeam}</span></th>
         ${cells}
       </tr>
     `;
@@ -351,7 +353,6 @@ function buildStandingsCardHtml(title, rows, badgeText = "集計中") {
         <td>
           <div class="team-stack">
             <div class="team-row-inline">
-              <span class="team-num">${r.num}</span>
               <span class="team-name">${r.team}</span>
             </div>
             ${prefBadge(r.team)}
@@ -419,26 +420,26 @@ function renderLeagueTablesSection(targetId, stageKey) {
 
   if (stageKey === "league2") {
     const league2Groups = [
-      { key: "1位", label: "1位リーグ" },
-      { key: "2位", label: "2位リーグ" },
-      { key: "3位", label: "3位リーグ" },
-      { key: "4位", label: "4位リーグ" },
-      { key: "5位", label: "5位リーグ" }
+      { key: "1位", label: "1位リーグ", courtOnly: "A" },
+      { key: "2位", label: "2位リーグ", courtOnly: "A" },
+      { key: "3位", label: "3位リーグ", courtOnly: "A" },
+      { key: "4位", label: "4位リーグ", courtOnly: "B" },
+      { key: "5位", label: "5位リーグ", courtOnly: "B" }
     ];
     const blocks = league2Groups.map((g) => {
-      const gMatches = matches.filter((m) => m.stage === "league2" && m.group_name === g.key);
+      const gMatches = matches.filter((m) => m.stage === "league2" && m.group_name === g.key && m.court === g.courtOnly);
       const teamNames = [];
       gMatches.forEach((m) => {
         if (!teamNames.includes(m.team_a)) teamNames.push(m.team_a);
         if (!teamNames.includes(m.team_b)) teamNames.push(m.team_b);
       });
-      const rows = computeStandingsForTeams(teamNames, "league2", g.key);
+      const rows = computeStandingsForTeams(teamNames, "league2", g.key, g.courtOnly);
       const doneCount = gMatches.filter((m) => m.status === "done").length;
       const badge = doneCount === gMatches.length && gMatches.length > 0 ? "確定" : `${doneCount}/${gMatches.length}試合`;
       return `
         <div class="league-block">
           ${buildStandingsCardHtml(`${g.label} 順位表`, rows, badge)}
-          ${buildMatrixHtml(g.label, teamNames, "league2", g.key)}
+          ${buildMatrixHtml(g.label, teamNames, "league2", g.key, g.courtOnly)}
         </div>
       `;
     }).join("");
@@ -752,24 +753,6 @@ function renderResults() {
   const chRanks = computeCourtTournamentRankings("B", true);
   const overall20 = computeOverall20Rankings(gpRanks, chRanks);
 
-  const blocks = ["A", "B", "C", "D"].map((g) => {
-    const rows = computeGroupStandings(g).map((r, i) => `
-      <tr>
-        <td>${i + 1}</td>
-        <td>
-          <div class="team-stack">
-            <span class="team-name">${r.team}</span>
-            ${prefBadge(r.team)}
-          </div>
-        </td>
-        <td class="num"><b>${r.pts}</b></td>
-        <td class="num">${r.w}</td><td class="num">${r.d}</td><td class="num">${r.l}</td>
-        <td class="num">${r.selfIn}</td><td class="num">${r.oppIn}</td>
-      </tr>
-    `).join("");
-    return `<div class="card"><h3>${g}リーグ（1次）</h3><table><thead><tr><th>順</th><th>チーム</th><th class="num">勝点</th><th class="num">勝</th><th class="num">分</th><th class="num">負</th><th class="num">自</th><th class="num">相</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-  }).join("");
-
   el.innerHTML = `
     <h2 class="section-heading">大会結果・最終順位</h2>
     <div class="final-stack">
@@ -777,8 +760,6 @@ function renderResults() {
       ${renderPodiumBlock("② グランプリトーナメント 最終順位（優勝・準優勝・第3位／4位〜10位）", gpRanks)}
       ${renderPodiumBlock("③ チャレンジトーナメント 最終順位（第1位・第2位・第3位／4位〜10位）", chRanks)}
     </div>
-    <h3 class="section-heading" style="margin-top:18px;">1次リーグ 順位表</h3>
-    <div class="courts-grid">${blocks}</div>
   `;
 }
 
