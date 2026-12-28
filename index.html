@@ -2,62 +2,53 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>筑紫グランプリ2026 速報</title>
-  <script>
-    (function () {
-      var t = localStorage.getItem("cgp-theme");
-      if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-      document.documentElement.setAttribute("data-theme", t);
-    })();
-  </script>
-  <link rel="stylesheet" href="style.css">
-  <script src="config.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <link rel="stylesheet" href="./style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js"></script>
 </head>
 <body>
-  <div id="intro">
-    <img class="intro-logo" src="img/logo.jpg" alt="筑紫リーグ ロゴ" onerror="this.style.display='none'">
-    <div class="intro-title">筑紫グランプリ2026</div>
-    <div class="intro-sub">2027.1.16 SAT ｜ 太宰府市総合体育館（とびうめアリーナ）</div>
-    <button id="skip-intro" type="button">速報へ進む ▸</button>
-  </div>
-
-  <header>
-    <div class="header-inner">
-      <div class="brand">
-        <img src="img/logo.jpg" alt="ロゴ" onerror="this.style.display='none'">
-        <div>
-          <h1 id="site-title">筑紫グランプリ2026 速報</h1>
-          <small id="site-meta">2027年1月16日（土）｜ とびうめアリーナ</small>
-        </div>
+  <header class="topbar">
+    <div>
+      <div id="site-title" class="brand-title">筑紫グランプリ2026 速報</div>
+      <div class="brand-sub">
+        <span class="live-pill"><span class="live-dot"></span>LIVE 速報中</span>
+        <span id="site-meta"></span>
       </div>
-      <div class="header-actions">
-        <button id="theme-toggle" class="btn" type="button">テーマ切替</button>
-        <button id="admin-btn" class="btn primary" type="button">管理（入力）</button>
-      </div>
+    </div>
+    <div class="top-actions">
+      <button id="admin-btn" class="ghost-btn" type="button">管理（入力）</button>
+      <button id="theme-toggle" class="ghost-btn" type="button">☀ / ☾</button>
     </div>
   </header>
 
-  <nav id="tabs">
-    <button class="tab active" data-tab="live">進行・コート速報</button>
-    <button class="tab" data-tab="standings">1次リーグ順位表</button>
-    <button class="tab" data-tab="teams">参加チーム（20）</button>
-    <button class="tab" data-tab="seating">座席割表</button>
-    <button class="tab" data-tab="rules">要項・協賛</button>
-    <button class="tab" data-tab="game">ミニゲーム</button>
-  </nav>
+  <main class="container">
+    <div id="hero-banner" class="hero-banner">
+      <img id="hero-img" alt="筑紫グランプリ2026">
+    </div>
 
-  <main>
-    <section id="panel-live" class="card"></section>
-    <section id="panel-standings" class="card hidden"></section>
-    <section id="panel-teams" class="card hidden"></section>
-    <section id="panel-seating" class="card hidden"></section>
-    <section id="panel-rules" class="card hidden"></section>
-    <section id="panel-game" class="card hidden"></section>
-    <section id="panel-admin" class="card hidden"></section>
+    <section id="panel-league1"></section>
+    <section id="panel-league2" class="hidden"></section>
+    <section id="panel-tournament" class="hidden"></section>
+    <section id="panel-standings" class="hidden"></section>
+    <section id="panel-teams" class="hidden"></section>
+    <section id="panel-seating" class="hidden"></section>
+    <section id="panel-rules" class="hidden"></section>
+    <section id="panel-game" class="hidden"></section>
+    <section id="panel-admin" class="hidden"></section>
   </main>
 
-  <script type="module" src="app.js"></script>
+  <nav class="bottom-nav" aria-label="ナビゲーション">
+    <button class="tab active" data-tab="league1" type="button">1次リーグ</button>
+    <button class="tab" data-tab="league2" type="button">2次リーグ</button>
+    <button class="tab" data-tab="tournament" type="button">トーナメント</button>
+    <button class="tab" data-tab="standings" type="button">順位表</button>
+    <button class="tab" data-tab="teams" type="button">チーム・席</button>
+    <button class="tab" data-tab="game" type="button">ゲーム</button>
+    <button class="tab" data-tab="rules" type="button">要項・協賛</button>
+  </nav>
+
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
