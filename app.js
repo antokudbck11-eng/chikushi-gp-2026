@@ -1,9 +1,24 @@
 import { mountReactionGame } from "./game.js";
 
-const cfg = window.GP_CONFIG;
+const cfg = window.GP_CONFIG || {
+  tournament: {
+    name: "筑紫グランプリ2026",
+    dateText: "2027.01.16 SAT",
+    venue: "とびうめアリーナ",
+    organizer: "",
+    feeNote: "",
+    lunchNote: ""
+  },
+  teams: [],
+  rules: { pointsWin: 2, pointsDraw: 1, pointsLoss: 0 },
+  sponsors: [],
+  adminPin: ""
+};
 
-document.getElementById("site-title").textContent = cfg.tournament.name;
-document.getElementById("site-meta").textContent = `${cfg.tournament.dateText}｜ ${cfg.tournament.venue}`;
+const titleEl = document.getElementById("site-title");
+if (titleEl) titleEl.textContent = cfg.tournament.name;
+const metaEl = document.getElementById("site-meta");
+if (metaEl) metaEl.textContent = `${cfg.tournament.dateText}｜ ${cfg.tournament.venue}`;
 
 // Theme
 document.getElementById("theme-toggle")?.addEventListener("click", () => {
@@ -36,12 +51,14 @@ applyImageWithFallback(document.getElementById("hero-img"), bannerCandidates, ()
   document.getElementById("hero-banner")?.classList.add("hidden");
 });
 
-// イントロのみ top.jpg を優先（未配置時はバナー候補へフォールバック）
+// イントロは top.jpg を優先（未配置時はバナー候補へフォールバック、全滅時は非表示）
 const introCandidates = [
   "./top.jpg",
   ...bannerCandidates
 ];
-applyImageWithFallback(document.getElementById("intro-img"), introCandidates);
+applyImageWithFallback(document.getElementById("intro-img"), introCandidates, () => {
+  document.getElementById("intro-img")?.classList.add("hidden");
+});
 
 // Intro
 const intro = document.getElementById("intro");
@@ -55,7 +72,7 @@ intro?.addEventListener("click", (e) => { if (e.target === intro) closeIntro(); 
 setTimeout(closeIntro, 2400);
 
 // チーム所属（県名）マップ＆県別メタリックバッジ
-const prefMap = new Map(cfg.teams.map((t) => [t.name, t.pref || ""]));
+const prefMap = new Map((cfg.teams || []).map((t) => [t.name, t.pref || ""]));
 const KNOWN_PREFS = new Set([
   "福岡県", "長崎県", "山口県", "宮崎県",
   "大分県", "佐賀県", "島根県", "広島県"
@@ -202,7 +219,7 @@ let courtFilter = "";
 let adminUnlocked = false;
 
 function computeGroupStandings(groupName) {
-  const gTeams = cfg.teams.filter((t) => t.group === groupName);
+  const gTeams = (cfg.teams || []).filter((t) => t.group === groupName);
   const map = new Map();
   gTeams.forEach((t) => map.set(t.name, { team: t.name, pref: t.pref || "", pts: 0, w: 0, d: 0, l: 0, selfIn: 0, oppIn: 0 }));
   for (const m of matches) {
@@ -244,7 +261,8 @@ function cardHtml(m, cls) {
 
 function renderStageSection(targetId, titleText, stageKeyOrNull, allowCourtSelect = false) {
   const el = document.getElementById(targetId);
-  const teamOpts = [`<option value="">全チームを表示</option>`, ...cfg.teams.map((t) => `<option value="${t.name}">${t.name}</option>`)].join("");
+  if (!el) return;
+  const teamOpts = [`<option value="">全チームを表示</option>`, ...(cfg.teams || []).map((t) => `<option value="${t.name}">${t.name}</option>`)].join("");
   const activeCourt = allowCourtSelect ? courtFilter : "";
   const baseList = matches.filter((m) =>
     (!stageKeyOrNull || m.stage === stageKeyOrNull) &&
@@ -309,13 +327,17 @@ function renderStageSection(targetId, titleText, stageKeyOrNull, allowCourtSelec
   `;
 
   const sel = el.querySelector(".team-filter");
-  sel.value = teamFilter;
-  sel.addEventListener("change", () => { teamFilter = sel.value; renderAll(); });
+  if (sel) {
+    sel.value = teamFilter;
+    sel.addEventListener("change", () => { teamFilter = sel.value; renderAll(); });
+  }
 
   if (allowCourtSelect) {
     const cSel = el.querySelector(".court-filter");
-    cSel.value = courtFilter;
-    cSel.addEventListener("change", () => { courtFilter = cSel.value; renderAll(); });
+    if (cSel) {
+      cSel.value = courtFilter;
+      cSel.addEventListener("change", () => { courtFilter = cSel.value; renderAll(); });
+    }
   }
 }
 
@@ -326,6 +348,7 @@ function getWinnerName(m) {
 
 function renderTournamentBracket() {
   const el = document.getElementById("panel-tournament");
+  if (!el) return;
   const byCourt = (court) => matches.filter((m) => m.stage === "tournament" && m.court === court).sort((a, b) => a.match_no - b.match_no);
 
   const buildSide = (court, title) => {
@@ -390,6 +413,8 @@ function renderTournamentBracket() {
 }
 
 function renderResults() {
+  const el = document.getElementById("panel-results");
+  if (!el) return;
   const blocks = ["A", "B", "C", "D"].map((g) => {
     const rows = computeGroupStandings(g).map((r, i) => `
       <tr>
@@ -407,12 +432,14 @@ function renderResults() {
     `).join("");
     return `<div class="card"><h3>${g}リーグ</h3><table><thead><tr><th>順</th><th>チーム</th><th class="num">勝点</th><th class="num">勝</th><th class="num">分</th><th class="num">負</th><th class="num">自</th><th class="num">相</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }).join("");
-  document.getElementById("panel-results").innerHTML = `<h2 class="section-heading">大会結果・リーグ順位表</h2><div class="courts-grid">${blocks}</div>`;
+  el.innerHTML = `<h2 class="section-heading">大会結果・リーグ順位表</h2><div class="courts-grid">${blocks}</div>`;
 }
 
 function renderRules() {
-  const sp = cfg.sponsors.map((x) => `<li><b>${x.tier}：</b>${x.name}（${x.note}）</li>`).join("");
-  document.getElementById("panel-rules").innerHTML = `
+  const el = document.getElementById("panel-rules");
+  if (!el) return;
+  const sp = (cfg.sponsors || []).map((x) => `<li><b>${x.tier}：</b>${x.name}（${x.note}）</li>`).join("");
+  el.innerHTML = `
     <div class="card">
       <h2 class="section-heading">大会要項・協賛・座席割表</h2>
       <p><b>主催：</b>${cfg.tournament.organizer}</p>
@@ -426,10 +453,11 @@ function renderRules() {
 
 function renderAdmin() {
   const el = document.getElementById("panel-admin");
+  if (!el) return;
   if (!adminUnlocked) {
     el.innerHTML = `<div class="card"><h2 class="section-heading">管理画面</h2><input id="pin-input" type="password" placeholder="PIN"> <button id="pin-submit" class="primary-btn" type="button">解除</button></div>`;
-    el.querySelector("#pin-submit").addEventListener("click", () => {
-      if (el.querySelector("#pin-input").value === cfg.adminPin) { adminUnlocked = true; renderAdmin(); }
+    el.querySelector("#pin-submit")?.addEventListener("click", () => {
+      if (el.querySelector("#pin-input")?.value === cfg.adminPin) { adminUnlocked = true; renderAdmin(); }
       else alert("PINが違います");
     });
     return;
@@ -448,7 +476,7 @@ function renderAdmin() {
       <p id="admin-status" class="muted"></p>
     </div>
   `;
-  el.querySelector("#save-match").addEventListener("click", async () => {
+  el.querySelector("#save-match")?.addEventListener("click", async () => {
     const id = el.querySelector("#m-select").value;
     const scoreA = el.querySelector("#score-a").value === "" ? null : Number(el.querySelector("#score-a").value);
     const scoreB = el.querySelector("#score-b").value === "" ? null : Number(el.querySelector("#score-b").value);
@@ -457,4 +485,47 @@ function renderAdmin() {
     if (target) { target.score_a = scoreA; target.score_b = scoreB; target.status = status; }
     if (sb && target) {
       const { error } = await sb.from("matches").upsert({
-        id: target.id, stage: target.stage,
+        id: target.id, stage: target.stage, group_name: target.group_name, court: target.court,
+        match_no: target.match_no, team_a: target.team_a, team_b: target.team_b,
+        score_a: scoreA, score_b: scoreB, status, updated_at: new Date().toISOString()
+      });
+      el.querySelector("#admin-status").textContent = error ? `保存エラー: ${error.message}` : "保存しました";
+    }
+    renderAll();
+  });
+}
+
+function renderAll() {
+  renderStageSection("panel-schedule", "全試合進行表", null, true);
+  renderStageSection("panel-league1", "1次リーグ", "league1", true);
+  renderStageSection("panel-league2", "2次リーグ", "league2", true);
+  renderTournamentBracket();
+  renderResults();
+  renderRules();
+  renderAdmin();
+}
+
+const tabs = ["results", "rules", "schedule", "league1", "league2", "tournament", "game", "admin"];
+function switchTab(tab) {
+  document.querySelectorAll(".bottom-nav .tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  tabs.forEach((t) => document.getElementById(`panel-${t}`)?.classList.toggle("hidden", t !== tab));
+}
+document.querySelectorAll(".bottom-nav .tab").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+async function load() {
+  if (sb) {
+    try {
+      const { data } = await sb.from("matches").select("*").order("match_no", { ascending: true });
+      if (data && data.length) {
+        const map = new Map(data.map((r) => [r.id, r]));
+        matches = initialMatches.map((m) => ({ ...m, ...(map.get(m.id) || {}) }));
+      }
+    } catch (e) {}
+  }
+  renderAll();
+  const gameEl = document.getElementById("panel-game");
+  if (gameEl) {
+    try { mountReactionGame(gameEl, sb); } catch (e) {}
+  }
+}
+load();
