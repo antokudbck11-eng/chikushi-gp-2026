@@ -102,45 +102,20 @@ body {
   position: relative;
   width: 100%;
   height: 100%;
-  max-width: none;
-  max-height: none;
   border-radius: 0;
   overflow: hidden;
-  border: 0;
   background: #06090c;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.intro-card img,
 #intro-img {
   display: block;
   width: 100%;
   height: 100%;
-  max-width: 100%;
-  max-height: 100%;
   object-fit: contain;
   object-position: center;
-}
-
-@media (max-width: 760px) and (orientation: portrait) {
-  .intro-card img,
-  #intro-img {
-    object-fit: cover;
-  }
-}
-
-.intro-when {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 14px 18px calc(14px + env(safe-area-inset-bottom, 0px));
-  font-size: 14px;
-  color: #fde68a;
-  background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.78) 100%);
-  text-align: center;
 }
 
 .skip-btn {
@@ -297,17 +272,10 @@ input[type="password"] {
   color: #fff;
 }
 
-.court-banner.a {
-  background: #be123c;
-}
+.court-banner.a { background: #be123c; }
+.court-banner.b { background: #15803d; }
 
-.court-banner.b {
-  background: #15803d;
-}
-
-.schedule-round {
-  margin-bottom: 14px;
-}
+.schedule-round { margin-bottom: 14px; }
 
 .round-meta {
   display: flex;
@@ -317,14 +285,8 @@ input[type="password"] {
   font-size: 12px;
 }
 
-.round-time {
-  font-weight: 800;
-  color: #fde68a;
-}
-
-:root[data-theme="light"] .round-time {
-  color: #991b1b;
-}
+.round-time { font-weight: 800; color: #fde68a; }
+:root[data-theme="light"] .round-time { color: #991b1b; }
 
 .match-pair {
   display: grid;
@@ -348,13 +310,8 @@ input[type="password"] {
   box-shadow: var(--card-shadow);
 }
 
-.match-card.court-b {
-  border-left: 4px solid #22c55e;
-}
-
-.match-card:not(.court-b) {
-  border-left: 4px solid #e11d48;
-}
+.match-card.court-b { border-left: 4px solid #22c55e; }
+.match-card:not(.court-b) { border-left: 4px solid #e11d48; }
 
 .chip-row {
   display: flex;
@@ -373,9 +330,7 @@ input[type="password"] {
   font-weight: 700;
 }
 
-:root[data-theme="light"] .stage-chip {
-  color: #854d0e;
-}
+:root[data-theme="light"] .stage-chip { color: #854d0e; }
 
 /* 県名メタリックバッジ＋一瞬キラッと光る演出 */
 .pref-badge {
@@ -415,51 +370,18 @@ input[type="password"] {
   100% { left: 160%; opacity: 0; }
 }
 
-.pref-badge[data-pref="福岡県"] {
-  background: linear-gradient(135deg, #ff6b81 0%, #c81e3a 48%, #7f1d1d 100%);
-  border-color: rgba(255, 205, 210, 0.75);
-}
-
-.pref-badge[data-pref="長崎県"] {
-  background: linear-gradient(135deg, #60a5fa 0%, #1d4ed8 48%, #1e3a8a 100%);
-  border-color: rgba(191, 219, 254, 0.75);
-}
-
-.pref-badge[data-pref="山口県"] {
-  background: linear-gradient(135deg, #4ade80 0%, #15803d 48%, #14532d 100%);
-  border-color: rgba(187, 247, 208, 0.75);
-}
-
-.pref-badge[data-pref="宮崎県"] {
-  background: linear-gradient(135deg, #fdba74 0%, #ea580c 48%, #7c2d12 100%);
-  border-color: rgba(254, 215, 170, 0.75);
-}
-
-.pref-badge[data-pref="大分県"] {
-  background: linear-gradient(135deg, #f9a8d4 0%, #db2777 48%, #831843 100%);
-  border-color: rgba(251, 207, 232, 0.75);
-}
-
-.pref-badge[data-pref="佐賀県"] {
-  background: linear-gradient(135deg, #fef08a 0%, #eab308 48%, #854d0e 100%);
-  color: #1e293b;
-  border-color: rgba(254, 249, 195, 0.85);
-}
-
-.pref-badge[data-pref="島根県"] {
-  background: linear-gradient(135deg, #f1f5f9 0%, #94a3b8 48%, #475569 100%);
-  color: #0f172a;
-  border-color: rgba(255, 255, 255, 0.85);
-}
-
-.pref-badge[data-pref="広島県"] {
-  background: linear-gradient(135deg, #fde68a 0%, #d97706 48%, #78350f 100%);
-  color: #1e1b08;
-  border-color: rgba(254, 243, 199, 0.85);
-}
+.pref-badge[data-pref="福岡県"] { background: linear-gradient(135deg, #ff6b81 0%, #c81e3a 48%, #7f1d1d 100%); border-color: rgba(255, 205, 210, 0.75); }
+.pref-badge[data-pref="長崎県"] { background: linear-gradient(135deg, #60a5fa 0%, #1d4ed8 48%, #1e3a8a 100%); border-color: rgba(191, 219, 254, 0.75); }
+.pref-badge[data-pref="山口県"] { background: linear-gradient(135deg, #4ade80 0%, #15803d 48%, #14532d 100%); border-color: rgba(187, 247, 208, 0.75); }
+.pref-badge[data-pref="宮崎県"] { background: linear-gradient(135deg, #fdba74 0%, #ea580c 48%, #7c2d12 100%); border-color: rgba(254, 215, 170, 0.75); }
+.pref-badge[data-pref="大分県"] { background: linear-gradient(135deg, #f9a8d4 0%, #db2777 48%, #831843 100%); border-color: rgba(251, 207, 232, 0.75); }
+.pref-badge[data-pref="佐賀県"] { background: linear-gradient(135deg, #fef08a 0%, #eab308 48%, #854d0e 100%); color: #1e293b; border-color: rgba(254, 249, 195, 0.85); }
+.pref-badge[data-pref="島根県"] { background: linear-gradient(135deg, #f1f5f9 0%, #94a3b8 48%, #475569 100%); color: #0f172a; border-color: rgba(255, 255, 255, 0.85); }
+.pref-badge[data-pref="広島県"] { background: linear-gradient(135deg, #fde68a 0%, #d97706 48%, #78350f 100%); color: #1e1b08; border-color: rgba(254, 243, 199, 0.85); }
 
 @media (prefers-reduced-motion: reduce) {
-  .pref-badge::after { animation: none; display: none; }
+  .pref-badge::after,
+  .podium-card::after { animation: none; display: none; }
 }
 
 .win-badge {
@@ -490,235 +412,180 @@ input[type="password"] {
   font-size: 14px;
 }
 
-.score-num {
-  min-width: 28px;
-  text-align: right;
-  font-weight: 800;
-  font-size: 16px;
-}
+.score-num { min-width: 28px; text-align: right; font-weight: 800; font-size: 16px; }
+.score-num.win { color: var(--win); }
 
-.score-num.win {
-  color: var(--win);
-}
+/* League Tables & Matrix */
+.league-tables-slot { margin-bottom: 16px; }
+.league-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+.league-block { display: flex; flex-direction: column; gap: 10px; }
 
-/* Results / Tables */
-.courts-grid {
+.standings-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.standings-head h3, .matrix-title { margin: 0; font-size: 15px; font-weight: 800; }
+.status-pill {
+  font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+  background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45);
+}
+:root[data-theme="light"] .status-pill { color: #166534; }
+
+.matrix-wrap { overflow-x: auto; }
+.standings-table, .matrix-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.standings-table th, .standings-table td, .matrix-table th, .matrix-table td {
+  padding: 6px 5px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle;
+}
+.standings-table th.num, .standings-table td.num { text-align: right; }
+
+.rank-cell { font-weight: 900; font-size: 15px; width: 42px; text-align: center; }
+.rank-cell.rank-1 { color: #facc15; }
+.rank-cell.rank-2 { color: #e2e8f0; }
+.rank-cell.rank-3 { color: #fb923c; }
+
+.team-row-inline { display: flex; align-items: center; gap: 6px; }
+.team-num { font-size: 11px; font-weight: 800; opacity: 0.75; }
+
+.matrix-table th, .matrix-table td { text-align: center; border: 1px solid rgba(148, 163, 184, 0.2); min-width: 44px; }
+.matrix-table th.matrix-team { text-align: left; min-width: 130px; white-space: nowrap; }
+.matrix-diag { background: repeating-linear-gradient(135deg, rgba(148, 163, 184, 0.22), rgba(148, 163, 184, 0.22) 5px, transparent 5px, transparent 10px); }
+.matrix-cell.win .mark { color: #fb7185; font-weight: 900; font-size: 13px; }
+.matrix-cell.draw .mark { color: #facc15; font-weight: 900; font-size: 13px; }
+.matrix-cell.lose .mark { color: #94a3b8; font-weight: 900; font-size: 13px; }
+.matrix-cell .sub { font-size: 10px; opacity: 0.85; }
+
+/* Final Rankings & Metallic Podium */
+.final-stack { display: flex; flex-direction: column; gap: 16px; }
+.final-ranking-title { margin: 0 0 12px; font-size: 16px; font-weight: 800; }
+
+.podium-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
+  margin-bottom: 14px;
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
+@media (max-width: 760px) {
+  .podium-grid { grid-template-columns: 1fr; }
 }
 
-th,
-td {
-  padding: 6px 6px;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  vertical-align: middle;
-}
-
-th.num,
-td.num {
-  text-align: right;
-}
-
-.team-stack {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-}
-
-.team-stack .team-name {
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.team-stack .pref-badge {
-  margin-left: 0;
-}
-
-.seating-img {
-  display: block;
-  width: 100%;
-  max-height: 360px;
-  object-fit: contain;
-  border-radius: 10px;
-  margin: 10px 0;
-}
-
-.admin-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-/* Tournament Bracket */
-.tb-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.tb-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(170px, 1fr)) 190px;
-  gap: 14px;
-  align-items: center;
-  overflow-x: auto;
-  padding-bottom: 6px;
-}
-
-.tb-col {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.tb-match {
+.podium-card {
   position: relative;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 8px 10px;
-  background: var(--card-2);
-  box-shadow: var(--card-shadow);
+  overflow: hidden;
+  border-radius: 14px;
+  padding: 16px 14px;
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  transform: scale(1.02);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
 }
 
-.tb-match.is-done {
-  border-color: rgba(225, 29, 72, 0.55);
-}
-
-.tb-match::after {
+.podium-card::after {
   content: "";
   position: absolute;
-  right: -14px;
-  top: 50%;
-  width: 14px;
-  height: 2px;
-  background: rgba(148, 163, 184, 0.45);
+  top: -60%;
+  left: -130%;
+  width: 55%;
+  height: 220%;
+  transform: skewX(-24deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.78), transparent);
+  animation: podium-sparkle 4.2s ease-in-out infinite;
+  pointer-events: none;
 }
 
-.tb-final-col .tb-match::after {
-  display: none;
+@keyframes podium-sparkle {
+  0%, 72% { left: -130%; opacity: 0; }
+  78% { opacity: 1; }
+  94% { left: 165%; opacity: 1; }
+  100% { left: 165%; opacity: 0; }
 }
 
-.tb-code {
-  font-size: 11px;
-  color: #fde68a;
-  margin-bottom: 4px;
-  font-weight: 700;
+.medal-gold {
+  background: linear-gradient(135deg, #fff3b0 0%, #eab308 36%, #b45309 75%, #fde047 100%);
+  color: #1e1400;
+  border: 2px solid #fef08a;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-:root[data-theme="light"] .tb-code {
-  color: #991b1b;
+.medal-silver {
+  background: linear-gradient(135deg, #f8fafc 0%, #cbd5e1 38%, #64748b 78%, #e2e8f0 100%);
+  color: #0f172a;
+  border: 2px solid #f1f5f9;
+  box-shadow: 0 0 20px rgba(226, 232, 240, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
-.tb-row {
+.medal-bronze {
+  background: linear-gradient(135deg, #fed7aa 0%, #c2410c 42%, #7c2d12 78%, #fdba74 100%);
+  color: #fff7ed;
+  border: 2px solid #fdba74;
+  box-shadow: 0 0 20px rgba(251, 146, 60, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.podium-rank { font-size: 13px; font-weight: 900; letter-spacing: 0.04em; }
+.podium-team { font-size: 18px; font-weight: 900; line-height: 1.25; }
+.podium-pref { display: flex; align-items: center; }
+
+.rank-list-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+}
+
+.rank-list-row {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 6px;
-  padding: 4px 6px;
-  border-radius: 6px;
-}
-
-.tb-row.is-win {
-  background: rgba(225, 29, 72, 0.22);
-}
-
-.tb-team {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.tb-score {
-  min-width: 24px;
-  text-align: center;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: #1d4ed8;
-  color: #fff;
-  font-weight: 700;
-  font-size: 12px;
-}
-
-.tb-score.win {
-  background: #e11d48;
-}
-
-.tb-champ {
-  margin-top: 8px;
-  padding: 12px;
-  border-radius: 12px;
-  text-align: center;
-  color: #fff;
-  background: linear-gradient(135deg, #c81e3a, #7f1d1d);
-  border: 2px solid var(--gold);
-}
-
-.tb-champ-badge {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.tb-champ-name {
-  font-size: 15px;
-  font-weight: 800;
-  margin-top: 4px;
-}
-
-.tb-runner {
-  margin-top: 8px;
-  padding: 10px;
-  border-radius: 10px;
-  text-align: center;
-  border: 1px solid var(--border);
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
   background: var(--card-2);
+  border: 1px solid var(--border);
+  font-size: 12px;
 }
 
-.tb-runner-badge {
-  font-size: 11px;
-  opacity: 0.85;
+.rank-badge {
+  font-weight: 800;
+  color: #fde68a;
+  min-width: 44px;
 }
+:root[data-theme="light"] .rank-badge { color: #991b1b; }
+.rank-team { font-weight: 700; flex: 1; }
 
-.tb-runner-name {
-  font-size: 13px;
-  font-weight: 700;
-  margin-top: 2px;
-}
+/* Results / Tables */
+.courts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { padding: 6px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+th.num, td.num { text-align: right; }
+
+.team-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.team-stack .team-name { font-weight: 700; line-height: 1.25; }
+.team-stack .pref-badge { margin-left: 0; }
+
+.seating-img { display: block; width: 100%; max-height: 360px; object-fit: contain; border-radius: 10px; margin: 10px 0; }
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 10px; }
+
+/* Tournament Bracket */
+.tb-stack { display: flex; flex-direction: column; gap: 16px; }
+.tb-grid { display: grid; grid-template-columns: repeat(3, minmax(170px, 1fr)) 190px; gap: 14px; align-items: center; overflow-x: auto; padding-bottom: 6px; }
+.tb-col { display: flex; flex-direction: column; gap: 10px; }
+.tb-match { position: relative; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; background: var(--card-2); box-shadow: var(--card-shadow); }
+.tb-match.is-done { border-color: rgba(225, 29, 72, 0.55); }
+.tb-match::after { content: ""; position: absolute; right: -14px; top: 50%; width: 14px; height: 2px; background: rgba(148, 163, 184, 0.45); }
+.tb-final-col .tb-match::after { display: none; }
+.tb-code { font-size: 11px; color: #fde68a; margin-bottom: 4px; font-weight: 700; }
+:root[data-theme="light"] .tb-code { color: #991b1b; }
+.tb-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 6px; }
+.tb-row.is-win { background: rgba(225, 29, 72, 0.22); }
+.tb-team { font-size: 12px; font-weight: 700; }
+.tb-score { min-width: 24px; text-align: center; padding: 2px 6px; border-radius: 6px; background: #1d4ed8; color: #fff; font-weight: 700; font-size: 12px; }
+.tb-score.win { background: #e11d48; }
+.tb-champ { margin-top: 8px; padding: 12px; border-radius: 12px; text-align: center; color: #fff; background: linear-gradient(135deg, #c81e3a, #7f1d1d); border: 2px solid var(--gold); }
+.tb-champ-badge { font-size: 12px; font-weight: 700; }
+.tb-champ-name { font-size: 15px; font-weight: 800; margin-top: 4px; }
+.tb-runner { margin-top: 8px; padding: 10px; border-radius: 10px; text-align: center; border: 1px solid var(--border); background: var(--card-2); }
+.tb-runner-badge { font-size: 11px; opacity: 0.85; }
+.tb-runner-name { font-size: 13px; font-weight: 700; margin-top: 2px; }
 
 /* Bottom Nav */
-.bottom-nav {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 40;
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  background: var(--nav-bg);
-  border-top: 2px solid var(--gold);
-  overflow-x: auto;
-}
-
-.bottom-nav .tab {
-  border: 0;
-  background: transparent;
-  color: var(--nav-text);
-  padding: 10px 4px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.bottom-nav .tab.active {
-  background: var(--red);
-  color: #fff;
-}
+.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(8, 1fr); background: var(--nav-bg); border-top: 2px solid var(--gold); overflow-x: auto; }
+.bottom-nav .tab { border: 0; background: transparent; color: var(--nav-text); padding: 10px 4px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.bottom-nav .tab.active { background: var(--red); color: #fff; }
