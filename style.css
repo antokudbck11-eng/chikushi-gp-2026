@@ -1,42 +1,414 @@
+/* 筑紫グランプリ2026 速報 - style.css（完全版） */
+:root,
+:root[data-theme="dark"] {
+  --bg: #0b0e12;
+  --bg-2: #171c22;
+  --bg-grad:
+    radial-gradient(1200px 600px at 15% -10%, rgba(255, 255, 255, 0.14), transparent 55%),
+    radial-gradient(900px 520px at 88% 0%, rgba(148, 163, 184, 0.14), transparent 52%),
+    linear-gradient(165deg, #090b0e 0%, #14181f 45%, #232933 78%, #0d1015 100%);
+  --card: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(18, 22, 28, 0.94) 100%);
+  --card-2: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(12, 15, 20, 0.96) 100%);
+  --border: rgba(226, 232, 240, 0.22);
+  --text: #f8fafc;
+  --muted: #cbd5e1;
+  --red: #c81e3a;
+  --green: #15803d;
+  --gold: #eab308;
+  --win: #ff5a6e;
+  --lose: #94a3b8;
+  --draw: #facc15;
+  --nav-bg: linear-gradient(90deg, #090b0e 0%, #1b212a 50%, #090b0e 100%);
+  --nav-text: #e2e8f0;
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="light"] {
+  --bg: #dfe5ec;
+  --bg-2: #f8fafc;
+  --bg-grad:
+    radial-gradient(1100px 560px at 18% -12%, rgba(255, 255, 255, 0.96), transparent 60%),
+    radial-gradient(900px 520px at 85% 5%, rgba(148, 163, 184, 0.3), transparent 55%),
+    linear-gradient(160deg, #cfd7e1 0%, #eef2f6 42%, #ffffff 68%, #d7dfe9 100%);
+  --card: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(226, 232, 240, 0.9) 100%);
+  --card-2: linear-gradient(180deg, rgba(248, 250, 252, 0.96) 0%, rgba(203, 213, 225, 0.76) 100%);
+  --border: rgba(15, 23, 42, 0.18);
+  --text: #0f172a;
+  --muted: #475569;
+  --nav-bg: linear-gradient(90deg, #cbd5e1 0%, #f8fafc 50%, #cbd5e1 100%);
+  --nav-text: #0f172a;
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 8px 20px rgba(15, 23, 42, 0.12);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: "BIZ UDPGothic", "UD デジタル 教科書体 N-R", "UD デジタル 教科書体 NK-R", "Hiragino Maru Gothic ProN", "Noto Sans JP", sans-serif;
+  background: var(--bg-grad);
+  background-attachment: fixed;
+  color: var(--text);
+}
+
+button,
+select,
+input,
+textarea {
+  font-family: inherit;
+}
+
+body {
+  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+}
+
+.hidden {
+  display: none !important;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Intro & Snow Fade */
+#intro {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  background: #06090c;
+  opacity: 1;
+  transition: opacity 0.9s ease, visibility 0.9s ease;
+}
+
+#intro.out {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.intro-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 100vw;
+  max-height: 100dvh;
+  overflow: hidden;
+  background: #06090c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#intro-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center center;
+  margin: 0 auto;
+  transition: transform 0.9s ease, filter 0.9s ease;
+}
+
+#intro.snow-exit #intro-img {
+  transform: scale(1.04);
+  filter: blur(2px);
+}
+
+.intro-snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.snow-flake {
+  position: absolute;
+  top: -16px;
+  border-radius: 999px;
+  background: radial-gradient(circle, #ffffff 35%, rgba(224, 242, 254, 0.85) 75%, transparent 100%);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+  opacity: 0;
+  animation: snow-drift-fall linear forwards;
+}
+
+@keyframes snow-drift-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.7);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift, 40px), 102vh, 0) scale(1.1);
+  }
+}
+
+.intro-when {
+  display: none !important;
+}
+
+.skip-btn {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  z-index: 2;
+}
+
+/* Header */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: linear-gradient(90deg, #7f1d1d 0%, #181d24 55%, #7f1d1d 100%);
+  border-bottom: 2px solid var(--gold);
+}
+
+.brand-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.03em;
+}
+
+.brand-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #fde68a;
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #bbf7d0;
+  font-weight: 700;
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+}
+
+.ghost-btn,
+.primary-btn {
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ghost-btn {
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+}
+
+.primary-btn {
+  background: var(--red);
+  color: #fff;
+  border: 1px solid #fda4af;
+}
+
+/* Main Container */
+.container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 10px;
+}
+
+.hero-banner {
+  margin-bottom: 12px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--card-shadow);
+}
+
+.hero-banner img {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+}
+
+.section-heading {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+select,
+input[type="number"],
+input[type="password"] {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+
 /* PCプルダウンの白背景・白文字対策 */
+select,
+select option,
 select.gp-select,
 select.gp-select option {
   background-color: #181d24;
   color: #f8fafc;
 }
+:root[data-theme="light"] select,
+:root[data-theme="light"] select option,
 :root[data-theme="light"] select.gp-select,
 :root[data-theme="light"] select.gp-select option {
   background-color: #ffffff;
   color: #0f172a;
 }
 
-/* ② ドッジボール型ボタン */
-.dodge-ball-btn {
-  position: relative;
-  width: 156px;
-  height: 156px;
-  border-radius: 999px;
-  border: 4px solid rgba(255, 255, 255, 0.75);
-  cursor: pointer;
+.divider-bar {
+  height: 2px;
+  margin: 10px 0 12px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.court-headers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.court-banner {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 13px;
+  text-align: center;
+  color: #fff;
+}
+
+.court-banner.a { background: #be123c; }
+.court-banner.b { background: #15803d; }
+
+.schedule-round { margin-bottom: 14px; }
+
+.round-meta {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.round-time { font-weight: 800; color: #fde68a; }
+:root[data-theme="light"] .round-time { color: #991b1b; }
+
+.match-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .court-headers,
+  .match-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+.match-card,
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  box-shadow: var(--card-shadow);
+}
+
+.match-card.court-b { border-left: 4px solid #22c55e; }
+.match-card:not(.court-b) { border-left: 4px solid #e11d48; }
+
+.chip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+
+.stage-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(234, 179, 8, 0.18);
+  color: #fde68a;
+  font-weight: 700;
+}
+
+:root[data-theme="light"] .stage-chip { color: #854d0e; }
+
+/* 県名メタリックバッジ */
+.pref-badge {
+  position: relative;
   overflow: hidden;
-  box-shadow: inset -14px -14px 28px rgba(0, 0, 0, 0.45), 0 12px 26px rgba(0, 0, 0, 0.4);
-  transition: transform 0.08s ease;
-}
-.dodge-ball-btn:active { transform: scale(0.95); }
-.dodge-ball-btn.idle { background: radial-gradient(circle at 35% 30%, #fef08a, #eab308 60%, #a16207 100%); color: #1e1400; }
-.dodge-ball-btn.waiting { background: radial-gradient(circle at 35% 30%, #93c5fd, #2563eb 65%, #1e3a8a 100%); color: #fff; }
-.dodge-ball-btn.ready { background: radial-gradient(circle at 35% 30%, #fda4af, #e11d48 60%, #881337 100%); color: #fff; box-shadow: 0 0 30px rgba(244, 63, 94, 0.85); }
-.dodge-ball-btn.done { background: radial-gradient(circle at 35% 30%, #e2e8f0, #475569 70%, #0f172a 100%); color: #fff; }
-.dodge-ball-seam {
-  position: absolute;
-  width: 120%;
-  height: 22px;
-  border-top: 3px solid rgba(15, 23, 42, 0.35);
-  border-bottom: 3px solid rgba(15, 23, 42, 0.35);
-  transform: rotate(-24deg);
-  pointer-events: none;
-}
-.dodge-ball-label { position: relative; z-index: 1; font-size: 20px; font-weight: 900; }
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: #
