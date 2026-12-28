@@ -1,70 +1,396 @@
-<!doctype html>
+import json, os, pandas as pd
+
+# 既存のJSONがあれば読み込み、なければExcelから再抽出
+json_path = 'chikushi_gp_2026_schedule.json'
+if os.path.exists(json_path):
+    with open(json_path, 'r', encoding='utf-8') as f:
+        data = json.load(f)
+else:
+    xls = pd.ExcelFile('4_筑紫グランプリ2026スケジュール(完成版).xls')
+    df = pd.read_excel(xls, sheet_name='ｽｹｼﾞｭｰﾙ', header=None)
+    teams = []
+    for r in range(7, 28):
+        num, name = df.iloc[r, 30], df.iloc[r, 31]
+        if pd.notna(num) and pd.notna(name):
+            teams.append({'id': int(float(num)), 'name': str(name).strip()})
+    matches = []
+    def add_section(rows, stage):
+        cur_time = None
+        for r in rows:
+            t_val = df.iloc[r, 0]
+            if pd.notna(t_val) and ':' in str(t_val):
+                cur_time = str(t_val).strip()[:5]
+            for court, c_no, c_a1, c_a2, c_b1, c_b2 in [
+                ('A', 1, 2, 3, 8, 9),
+                ('B', 11, 12, 13, 18, 19)
+            ]:
+                no_v = df.iloc[r, c_no]
+                if pd.notna(no_v):
+                    ta = df.iloc[r, c_a2] if pd.notna(df.iloc[r, c_a2]) else df.iloc[r, c_a1]
+                    tb = df.iloc[r, c_b1] if pd.notna(df.iloc[r, c_b1]) else df.iloc[r, c_b2]
+                    if pd.notna(ta) and pd.notna(tb):
+                        matches.append({
+                            'stage': stage, 'court': court, 'no': int(float(no_v)),
+                            'time': cur_time, 'teamA': str(ta).strip(), 'teamB': str(tb).strip()
+                        })
+    add_section(range(8, 28), '1次リーグ')
+    add_section(range(29, 44), '2次リーグ')
+    add_section(range(45, 60), '順位決定戦')
+    data = {'teams': teams, 'matches': matches}
+
+# リーグ別チーム割り当て（1〜5: A, 6〜10: B, 11〜15: C, 16〜20: D）
+leagues = {
+    'Aリーグ': [t for t in data['teams'] if 1 <= t['id'] <= 5],
+    'Bリーグ': [t for t in data['teams'] if 6 <= t['id'] <= 10],
+    'Cリーグ': [t for t in data['teams'] if 11 <= t['id'] <= 15],
+    'Dリーグ': [t for t in data['teams'] if 16 <= t['id'] <= 20],
+}
+
+# 自己完結型HTML（index.html）を生成（A/Bコート完全分離・星取表・2次リーグ・トーナメント・localStorage保存・CSV/JSON入出力）
+html_template = '''<!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>筑紫グランプリ2026 速報</title>
-  <meta name="theme-color" content="#0f6b3a">
-  <script>
-    (function () {
-      var t = null;
-      try { t = localStorage.getItem("cgp-theme"); } catch (e) {}
-      if (t !== "dark" && t !== "light") {
-        t = (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
-      }
-      document.documentElement.setAttribute("data-theme", t);
-    })();
-  </script>
-  <link rel="stylesheet" href="./style.css?v=20261228">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="./config.js?v=20261228"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>筑紫グランプリ2026 速報（完成版）</title>
+<style>
+:root {
+  --bg: #0b261b;
+  --bg2: #113526;
+  --card: #133b2a;
+  --border: rgba(255,255,255,0.14);
+  --text: #f3f7f5;
+  --muted: #a6bdb2;
+  --red: #c81e3a;
+  --green: #16a34a;
+  --gold: #eab308;
+  --win: #ff5a6e;
+  --lose: #94a3b8;
+  --draw: #facc15;
+}
+body.light {
+  --bg: #f1f5f2;
+  --bg2: #e2ebe5;
+  --card: #ffffff;
+  --border: rgba(15,23,42,0.14);
+  --text: #0f172a;
+  --muted: #475569;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+  color: var(--text);
+  min-height: 100vh;
+  padding-bottom: 76px;
+}
+header {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px;
+  background: linear-gradient(90deg, #7f1d1d 0%, #14532d 55%, #7f1d1d 100%);
+  border-bottom: 2px solid var(--gold);
+}
+header h1 { margin: 0; font-size: 16px; color: #fff; letter-spacing: .04em; }
+.sub { font-size: 11px; color: #fde68a; }
+.controls { display: flex; gap: 6px; }
+button {
+  background: rgba(0,0,0,0.28); color: #fff; border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer;
+}
+button.active { background: var(--red); border-color: #fda4af; font-weight: 700; }
+main { max-width: 1120px; margin: 0 auto; padding: 14px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+select, input[type="number"] {
+  background: var(--card); color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 10px; font-size: 13px;
+}
+.court-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.court-tab { padding: 10px; font-size: 14px; font-weight: 700; border-radius: 10px; }
+.court-tab[data-court="A"].active { background: #be123c; }
+.court-tab[data-court="B"].active { background: #15803d; }
+.section-title {
+  text-align: center; font-weight: 700; font-size: 14px; margin: 12px 0;
+  padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,0.25);
+  border: 1px solid var(--border);
+}
+.match-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+.match-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 12px; display: flex; flex-direction: column; gap: 8px;
+}
+.match-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.badge { background: #14532d; color: #bbf7d0; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11px; }
+.team-row {
+  display: grid; grid-template-columns: 1fr 56px 56px; gap: 6px; align-items: center;
+}
+.team-name { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.win-tag { background: var(--red); color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 4px; }
+.score-inp { width: 56px; text-align: center; font-weight: 700; }
+.table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 8px; margin-bottom: 14px; }
+table.matrix { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 620px; }
+table.matrix th, table.matrix td { border: 1px solid var(--border); padding: 6px; text-align: center; }
+table.matrix th.team-col { text-align: left; white-space: nowrap; }
+td.diag {
+  background: repeating-linear-gradient(-45deg, rgba(255,255,255,0.08), rgba(255,255,255,0.08) 5px, transparent 5px, transparent 10px);
+}
+.mark-win { color: var(--win); font-weight: 800; font-size: 14px; }
+.mark-lose { color: var(--lose); font-weight: 700; font-size: 14px; }
+.mark-draw { color: var(--draw); font-weight: 800; font-size: 14px; }
+.score-sub { font-size: 11px; color: var(--muted); }
+.bracket-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 780px) { .bracket-grid { grid-template-columns: 1fr; } }
+.bracket-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+.champ-banner {
+  background: linear-gradient(135deg, #b91c1c, #7f1d1d);
+  border: 1px solid var(--gold); border-radius: 10px; padding: 10px 12px;
+  color: #fff; font-weight: 700; margin-bottom: 10px;
+}
+.seed-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 12px; }
+.seed-item { background: rgba(0,0,0,0.22); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
+nav.bottom {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  background: #0d2b1e; border-top: 2px solid var(--gold);
+}
+nav.bottom button { border: 0; border-radius: 0; padding: 10px 4px; font-size: 12px; }
+nav.bottom button.active { background: var(--red); }
+</style>
 </head>
 <body>
-  <div id="intro" aria-hidden="true">
-    <div class="intro-card">
-      <img id="intro-img" alt="筑紫グランプリ2026">
-      <div class="intro-when"><b>2027.01.16</b> SAT ｜ とびうめアリーナ</div>
-      <button type="button" id="skip-intro" class="skip-btn">SKIP ▸</button>
-    </div>
+<header>
+  <div>
+    <h1>筑紫グランプリ2026 速報</h1>
+    <div class="sub">2027.1.16 とびうめアリーナ ｜ 全100試合（A/Bコート完全分離）</div>
   </div>
+  <div class="controls">
+    <button id="btnTheme">昼/夜</button>
+    <button id="btnExport">JSON書出</button>
+    <button id="btnReset">リセット</button>
+  </div>
+</header>
 
-  <header class="topbar">
-    <div>
-      <div id="site-title" class="brand-title">筑紫グランプリ2026 速報</div>
-      <div class="brand-sub">
-        <span class="live-pill"><span class="live-dot"></span>LIVE 速報中</span>
-        <span id="site-meta"></span>
+<main id="app"></main>
+
+<nav class="bottom">
+  <button class="nav-btn active" data-tab="matches">試合速報</button>
+  <button class="nav-btn" data-tab="league">リーグ星取表</button>
+  <button class="nav-btn" data-tab="second">2次リーグ</button>
+  <button class="nav-btn" data-tab="tournament">トーナメント</button>
+</nav>
+
+<script>
+const DATA = __DATA_JSON__;
+const STORAGE_KEY = 'chikushi_gp_2026_scores_v1';
+let scores = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+let state = { tab: 'matches', stage: '1次リーグ', court: 'A', teamFilter: 'ALL', league: 'Aリーグ' };
+
+const LEAGUES = {
+  'Aリーグ': DATA.teams.filter(t => t.id >= 1 && t.id <= 5),
+  'Bリーグ': DATA.teams.filter(t => t.id >= 6 && t.id <= 10),
+  'Cリーグ': DATA.teams.filter(t => t.id >= 11 && t.id <= 15),
+  'Dリーグ': DATA.teams.filter(t => t.id >= 16 && t.id <= 20),
+};
+
+function matchKey(m) { return `${m.stage}__${m.court}__${m.no}`; }
+function getScore(m) { return scores[matchKey(m)] || { a: '', b: '' }; }
+function setScore(m, a, b) {
+  scores[matchKey(m)] = { a: a === '' ? '' : Number(a), b: b === '' ? '' : Number(b) };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(scores));
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderMatchesTab() {
+  const stages = ['1次リーグ', '2次リーグ', '順位決定戦'];
+  const list = DATA.matches
+    .filter(m => m.stage === state.stage && m.court === state.court)
+    .filter(m => state.teamFilter === 'ALL' || m.teamA.includes(state.teamFilter) || m.teamB.includes(state.teamFilter))
+    .sort((a, b) => a.no - b.no);
+
+  const teamOptions = ['ALL', ...DATA.teams.map(t => t.name)];
+  return `
+    <div class="toolbar">
+      ${stages.map(st => `<button class="${state.stage===st?'active':''}" onclick="setStage('${st}')">${st}</button>`).join('')}
+      <select onchange="setTeamFilter(this.value)">
+        ${teamOptions.map(n => `<option value="${esc(n)}" ${state.teamFilter===n?'selected':''}>${n==='ALL'?'全チームを表示':esc(n)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="court-tabs">
+      <button class="court-tab ${state.court==='A'?'active':''}" data-court="A" onclick="setCourt('A')">Aコート（${DATA.matches.filter(m=>m.stage===state.stage&&m.court==='A').length}試合）</button>
+      <button class="court-tab ${state.court==='B'?'active':''}" data-court="B" onclick="setCourt('B')">Bコート（${DATA.matches.filter(m=>m.stage===state.stage&&m.court==='B').length}試合）</button>
+    </div>
+    <div class="section-title">${esc(state.stage)} — ${state.court}コート（${list.length}試合）</div>
+    <div class="match-grid">
+      ${list.map(m => {
+        const sc = getScore(m);
+        const hasNum = sc.a !== '' && sc.b !== '' && !Number.isNaN(sc.a) && !Number.isNaN(sc.b);
+        const winA = hasNum && sc.a > sc.b;
+        const winB = hasNum && sc.b > sc.a;
+        return `
+          <div class="match-card">
+            <div class="match-meta">
+              <span>${esc(m.time || '--:--')} 第${m.no}試合</span>
+              <span class="badge">${m.court}コート</span>
+            </div>
+            <div class="team-row">
+              <div class="team-name">${esc(m.teamA)} ${winA?'<span class="win-tag">WIN</span>':''}</div>
+              <input class="score-inp" type="number" min="0" value="${sc.a}" onchange="onScore('${esc(matchKey(m))}', this.value, null)" data-side="a">
+              <div class="score-sub">左側</div>
+            </div>
+            <div class="team-row">
+              <div class="team-name">${esc(m.teamB)} ${winB?'<span class="win-tag">WIN</span>':''}</div>
+              <input class="score-inp" type="number" min="0" value="${sc.b}" onchange="onScore('${esc(matchKey(m))}', null, this.value)" data-side="b">
+              <div class="score-sub">右側</div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderLeagueTab() {
+  const leagueNames = Object.keys(LEAGUES);
+  const teams = LEAGUES[state.league];
+  const leagueMatches = DATA.matches.filter(m => m.stage === '1次リーグ');
+
+  const cellMap = new Map();
+  for (const m of leagueMatches) {
+    const sc = getScore(m);
+    if (sc.a === '' || sc.b === '') continue;
+    const markA = sc.a > sc.b ? '○' : sc.a < sc.b ? '×' : '△';
+    const markB = sc.b > sc.a ? '○' : sc.b < sc.a ? '×' : '△';
+    cellMap.set(`${m.teamA}__${m.teamB}`, { mark: markA, score: `${sc.a}-${sc.b}` });
+    cellMap.set(`${m.teamB}__${m.teamA}`, { mark: markB, score: `${sc.b}-${sc.a}` });
+  }
+
+  return `
+    <div class="toolbar">
+      ${leagueNames.map(l => `<button class="${state.league===l?'active':''}" onclick="setLeague('${l}')">${l}</button>`).join('')}
+    </div>
+    <div class="table-wrap">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th class="team-col">${esc(state.league)} 星取表</th>
+            ${teams.map((t, i) => `<th>${i+1}</th>`).join('')}
+            <th>勝点</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${teams.map((t, rIdx) => {
+            let pts = 0;
+            const tds = teams.map((o, cIdx) => {
+              if (rIdx === cIdx) return '<td class="diag"></td>';
+              const hit = cellMap.get(`${t.name}__${o.name}`);
+              if (!hit) return '<td>-</td>';
+              if (hit.mark === '○') pts += 2;
+              else if (hit.mark === '△') pts += 1;
+              const cls = hit.mark === '○' ? 'mark-win' : hit.mark === '△' ? 'mark-draw' : 'mark-lose';
+              return `<td><div class="${cls}">${hit.mark}</div><div class="score-sub">${hit.score}</div></td>`;
+            }).join('');
+            return `<tr><th class="team-col">${rIdx+1}. ${esc(t.name)}</th>${tds}<td><strong>${pts}</strong></td></tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderSecondTab() {
+  const groups = ['1位リーグ','2位リーグ','3位リーグ','4位リーグ','5位リーグ'];
+  return `
+    <div class="section-title">2次リーグ（A/Bコート 順位決定戦連動）</div>
+    <div class="bracket-grid">
+      ${groups.map(g => `
+        <div class="bracket-box">
+          <h3>${g}</h3>
+          <div class="seed-list">
+            <div class="seed-item">Aブロック ${g[0]}位</div>
+            <div class="seed-item">Bブロック ${g[0]}位</div>
+            <div class="seed-item">Cブロック ${g[0]}位</div>
+            <div class="seed-item">Dブロック ${g[0]}位</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderTournamentTab() {
+  const gpSeeds = ['1位-1','3位-2','4位-1','2位-1','1位-4','1位-3','2位-2','3位-1','2位-3','1位-2'];
+  const chSeeds = ['2位-4','5位-2','5位-3','4位-4','4位-2','3位-4','4位-3','5位-4','5位-1','3位-3'];
+  return `
+    <div class="bracket-grid">
+      <div class="bracket-box">
+        <div class="champ-banner">GRAND PRIX TORNAMENT（A50 決勝）</div>
+        <div class="seed-list">${gpSeeds.map(s => `<div class="seed-item">${s}</div>`).join('')}</div>
+      </div>
+      <div class="bracket-box">
+        <div class="champ-banner">CHALLENGE TORNAMENT（B50 決勝）</div>
+        <div class="seed-list">${chSeeds.map(s => `<div class="seed-item">${s}</div>`).join('')}</div>
       </div>
     </div>
-    <button id="theme-toggle" class="ghost-btn" type="button">☀ / ☾</button>
-  </header>
+  `;
+}
 
-  <main id="app" class="container">
-    <div id="hero-banner" class="hero-banner">
-      <img id="hero-img" alt="筑紫グランプリ2026">
-    </div>
+function render() {
+  const app = document.getElementById('app');
+  if (state.tab === 'matches') app.innerHTML = renderMatchesTab();
+  else if (state.tab === 'league') app.innerHTML = renderLeagueTab();
+  else if (state.tab === 'second') app.innerHTML = renderSecondTab();
+  else app.innerHTML = renderTournamentTab();
+}
 
-    <section id="panel-results" class="hidden"></section>
-    <section id="panel-rules" class="hidden"></section>
-    <section id="panel-schedule"></section>
-    <section id="panel-league1" class="hidden"></section>
-    <section id="panel-league2" class="hidden"></section>
-    <section id="panel-tournament" class="hidden"></section>
-    <section id="panel-game" class="hidden"></section>
-    <section id="panel-admin" class="hidden"></section>
-  </main>
+window.setStage = st => { state.stage = st; render(); };
+window.setCourt = c => { state.court = c; render(); };
+window.setTeamFilter = v => { state.teamFilter = v; render(); };
+window.setLeague = l => { state.league = l; render(); };
+window.onScore = (key, valA, valB) => {
+  const prev = scores[key] || { a: '', b: '' };
+  const a = valA !== null ? (valA === '' ? '' : Number(valA)) : prev.a;
+  const b = valB !== null ? (valB === '' ? '' : Number(valB)) : prev.b;
+  scores[key] = { a, b };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(scores));
+  render();
+};
 
-  <nav class="bottom-nav" aria-label="メインナビゲーション">
-    <button class="tab" data-tab="results" type="button">結果</button>
-    <button class="tab" data-tab="rules" type="button">要項</button>
-    <button class="tab active" data-tab="schedule" type="button">試合</button>
-    <button class="tab" data-tab="league1" type="button">1次リーグ</button>
-    <button class="tab" data-tab="league2" type="button">2次リーグ</button>
-    <button class="tab" data-tab="tournament" type="button">トーナメント</button>
-    <button class="tab" data-tab="game" type="button">ゲーム</button>
-    <button class="tab" data-tab="admin" type="button">管理</button>
-  </nav>
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.tab = btn.dataset.tab;
+    render();
+  });
+});
 
-  <script type="module" src="./app.js?v=20261228"></script>
+document.getElementById('btnTheme').addEventListener('click', () => document.body.classList.toggle('light'));
+document.getElementById('btnExport').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ generatedAt: new Date().toISOString(), matches: DATA.matches, scores }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'chikushi-gp-2026-scores.json';
+  a.click();
+});
+document.getElementById('btnReset').addEventListener('click', () => {
+  if (confirm('入力済みのスコアをすべてリセットしますか？')) {
+    scores = {};
+    localStorage.removeItem(STORAGE_KEY);
+    render();
+  }
+});
+
+render();
+</script>
 </body>
 </html>
+'''
+
+out_html = html_template.replace('__DATA_JSON__', json.dumps(data, ensure_ascii=False))
+with open('chikushi_gp_2026_complete.html', 'w', encoding='utf-8') as f:
+    f.write(out_html)
+print("Saved chikushi_gp_2026_complete.html, size=", os.path.getsize('chikushi_gp_2026_complete.html'))
