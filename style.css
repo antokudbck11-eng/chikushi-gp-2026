@@ -51,10 +51,17 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  font-family: "BIZ UDPGothic", "UD デジタル 教科書体 N-R", "UD デジタル 教科書体 NK-R", "Hiragino Maru Gothic ProN", "Noto Sans JP", sans-serif;
   background: var(--bg-grad);
   background-attachment: fixed;
   color: var(--text);
+}
+
+button,
+select,
+input,
+textarea {
+  font-family: inherit;
 }
 
 body {
@@ -69,7 +76,7 @@ body {
   color: var(--muted);
 }
 
-/* Intro（PC・スマホともに画像全体が切れないフルスクリーン表示） */
+/* Intro */
 #intro {
   position: fixed;
   inset: 0;
@@ -117,7 +124,6 @@ body {
   object-position: center;
 }
 
-/* スマホ縦画面で縦長画像（top.jpg）の余白を極力減らす */
 @media (max-width: 760px) and (orientation: portrait) {
   .intro-card img,
   #intro-img {
@@ -371,15 +377,89 @@ input[type="password"] {
   color: #854d0e;
 }
 
+/* 県名メタリックバッジ＋一瞬キラッと光る演出 */
 .pref-badge {
-  display: inline-block;
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
   margin-left: 4px;
-  padding: 1px 6px;
+  padding: 2px 8px;
   border-radius: 999px;
   font-size: 10px;
-  font-weight: 700;
-  background: rgba(148, 163, 184, 0.22);
-  color: var(--muted);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: linear-gradient(135deg, #64748b 0%, #334155 50%, #64748b 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.pref-badge::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  left: -120%;
+  width: 65%;
+  height: 180%;
+  transform: skewX(-24deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  animation: pref-glint 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes pref-glint {
+  0%, 78% { left: -120%; opacity: 0; }
+  82% { opacity: 1; }
+  95% { left: 160%; opacity: 1; }
+  100% { left: 160%; opacity: 0; }
+}
+
+.pref-badge[data-pref="福岡県"] {
+  background: linear-gradient(135deg, #ff6b81 0%, #c81e3a 48%, #7f1d1d 100%);
+  border-color: rgba(255, 205, 210, 0.75);
+}
+
+.pref-badge[data-pref="長崎県"] {
+  background: linear-gradient(135deg, #60a5fa 0%, #1d4ed8 48%, #1e3a8a 100%);
+  border-color: rgba(191, 219, 254, 0.75);
+}
+
+.pref-badge[data-pref="山口県"] {
+  background: linear-gradient(135deg, #4ade80 0%, #15803d 48%, #14532d 100%);
+  border-color: rgba(187, 247, 208, 0.75);
+}
+
+.pref-badge[data-pref="宮崎県"] {
+  background: linear-gradient(135deg, #fdba74 0%, #ea580c 48%, #7c2d12 100%);
+  border-color: rgba(254, 215, 170, 0.75);
+}
+
+.pref-badge[data-pref="大分県"] {
+  background: linear-gradient(135deg, #f9a8d4 0%, #db2777 48%, #831843 100%);
+  border-color: rgba(251, 207, 232, 0.75);
+}
+
+.pref-badge[data-pref="佐賀県"] {
+  background: linear-gradient(135deg, #fef08a 0%, #eab308 48%, #854d0e 100%);
+  color: #1e293b;
+  border-color: rgba(254, 249, 195, 0.85);
+}
+
+.pref-badge[data-pref="島根県"] {
+  background: linear-gradient(135deg, #f1f5f9 0%, #94a3b8 48%, #475569 100%);
+  color: #0f172a;
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+.pref-badge[data-pref="広島県"] {
+  background: linear-gradient(135deg, #fde68a 0%, #d97706 48%, #78350f 100%);
+  color: #1e1b08;
+  border-color: rgba(254, 243, 199, 0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pref-badge::after { animation: none; display: none; }
 }
 
 .win-badge {
@@ -439,11 +519,28 @@ td {
   padding: 6px 6px;
   border-bottom: 1px solid var(--border);
   text-align: left;
+  vertical-align: middle;
 }
 
 th.num,
 td.num {
   text-align: right;
+}
+
+.team-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.team-stack .team-name {
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.team-stack .pref-badge {
+  margin-left: 0;
 }
 
 .seating-img {

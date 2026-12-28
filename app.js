@@ -54,11 +54,17 @@ document.getElementById("skip-intro")?.addEventListener("click", closeIntro);
 intro?.addEventListener("click", (e) => { if (e.target === intro) closeIntro(); });
 setTimeout(closeIntro, 2400);
 
-// チーム所属（県名）マップ
+// チーム所属（県名）マップ＆県別メタリックバッジ
 const prefMap = new Map(cfg.teams.map((t) => [t.name, t.pref || ""]));
+const KNOWN_PREFS = new Set([
+  "福岡県", "長崎県", "山口県", "宮崎県",
+  "大分県", "佐賀県", "島根県", "広島県"
+]);
 const prefBadge = (name) => {
   const p = prefMap.get(name);
-  return p ? `<span class="pref-badge">${p}</span>` : "";
+  if (!p) return "";
+  const attr = KNOWN_PREFS.has(p) ? ` data-pref="${p}"` : "";
+  return `<span class="pref-badge"${attr}>${p}</span>`;
 };
 
 // Supabase
@@ -192,6 +198,7 @@ const initialMatches = (["A", "B"]).flatMap((court) =>
 
 let matches = initialMatches.map((m) => ({ ...m }));
 let teamFilter = "";
+let courtFilter = "";
 let adminUnlocked = false;
 
 function computeGroupStandings(groupName) {
@@ -235,40 +242,81 @@ function cardHtml(m, cls) {
   `;
 }
 
-function renderStageSection(targetId, titleText, stageKeyOrNull) {
+function renderStageSection(targetId, titleText, stageKeyOrNull, allowCourtSelect = false) {
   const el = document.getElementById(targetId);
   const teamOpts = [`<option value="">全チームを表示</option>`, ...cfg.teams.map((t) => `<option value="${t.name}">${t.name}</option>`)].join("");
-  const baseList = matches.filter((m) => (!stageKeyOrNull || m.stage === stageKeyOrNull) && (!teamFilter || m.team_a === teamFilter || m.team_b === teamFilter));
+  const activeCourt = allowCourtSelect ? courtFilter : "";
+  const baseList = matches.filter((m) =>
+    (!stageKeyOrNull || m.stage === stageKeyOrNull) &&
+    (!activeCourt || m.court === activeCourt) &&
+    (!teamFilter || m.team_a === teamFilter || m.team_b === teamFilter)
+  );
   const nos = [...new Set(baseList.map((m) => m.match_no))].sort((a, b) => a - b);
 
   const roundsHtml = nos.map((no) => {
     const aM = baseList.find((m) => m.match_no === no && m.court === "A");
     const bM = baseList.find((m) => m.match_no === no && m.court === "B");
     const tm = aM?.time || bM?.time || "";
+    const pairHtml = activeCourt === "A"
+      ? (aM ? cardHtml(aM, "") : `<div class="match-card"></div>`)
+      : activeCourt === "B"
+        ? (bM ? cardHtml(bM, "court-b") : `<div class="match-card court-b"></div>`)
+        : `
+          ${aM ? cardHtml(aM, "") : `<div class="match-card"></div>`}
+          ${bM ? cardHtml(bM, "court-b") : `<div class="match-card court-b"></div>`}
+        `;
     return `
       <div class="schedule-round">
         <div class="round-meta"><span class="round-time">${tm}</span><span class="muted">第${no}試合</span></div>
-        <div class="match-pair">
-          ${aM ? cardHtml(aM, "") : `<div class="match-card"></div>`}
-          ${bM ? cardHtml(bM, "court-b") : `<div class="match-card court-b"></div>`}
+        <div class="match-pair" style="${activeCourt ? "grid-template-columns:1fr;" : ""}">
+          ${pairHtml}
         </div>
       </div>
     `;
   }).join("");
 
+  const courtSelectHtml = allowCourtSelect
+    ? `
+      <select class="court-filter" aria-label="コート選択">
+        <option value="">全コート（A・B）</option>
+        <option value="A">Aコートのみ</option>
+        <option value="B">Bコートのみ</option>
+      </select>
+    `
+    : "";
+
+  const headingSuffix = activeCourt ? `（${activeCourt}コート50枠）` : "（A50・B50枠）";
+  const headersHtml = activeCourt === "A"
+    ? `<div class="court-headers" style="grid-template-columns:1fr;"><div class="court-banner a">Aコート（50試合枠）</div></div>`
+    : activeCourt === "B"
+      ? `<div class="court-headers" style="grid-template-columns:1fr;"><div class="court-banner b">Bコート（50試合枠）</div></div>`
+      : `
+        <div class="court-headers">
+          <div class="court-banner a">Aコート（50試合枠）</div>
+          <div class="court-banner b">Bコート（50試合枠）</div>
+        </div>
+      `;
+
   el.innerHTML = `
-    <h2 class="section-heading">${titleText}（A50・B50枠）</h2>
-    <div class="toolbar"><select class="team-filter">${teamOpts}</select></div>
-    <div class="divider-bar"></div>
-    <div class="court-headers">
-      <div class="court-banner a">Aコート（50試合枠）</div>
-      <div class="court-banner b">Bコート（50試合枠）</div>
+    <h2 class="section-heading">${titleText}${headingSuffix}</h2>
+    <div class="toolbar">
+      <select class="team-filter">${teamOpts}</select>
+      ${courtSelectHtml}
     </div>
+    <div class="divider-bar"></div>
+    ${headersHtml}
     ${roundsHtml}
   `;
+
   const sel = el.querySelector(".team-filter");
   sel.value = teamFilter;
   sel.addEventListener("change", () => { teamFilter = sel.value; renderAll(); });
+
+  if (allowCourtSelect) {
+    const cSel = el.querySelector(".court-filter");
+    cSel.value = courtFilter;
+    cSel.addEventListener("change", () => { courtFilter = cSel.value; renderAll(); });
+  }
 }
 
 function getWinnerName(m) {
@@ -345,7 +393,14 @@ function renderResults() {
   const blocks = ["A", "B", "C", "D"].map((g) => {
     const rows = computeGroupStandings(g).map((r, i) => `
       <tr>
-        <td>${i + 1}</td><td>${r.team} ${prefBadge(r.team)}</td><td class="num"><b>${r.pts}</b></td>
+        <td>${i + 1}</td>
+        <td>
+          <div class="team-stack">
+            <span class="team-name">${r.team}</span>
+            ${prefBadge(r.team)}
+          </div>
+        </td>
+        <td class="num"><b>${r.pts}</b></td>
         <td class="num">${r.w}</td><td class="num">${r.d}</td><td class="num">${r.l}</td>
         <td class="num">${r.selfIn}</td><td class="num">${r.oppIn}</td>
       </tr>
@@ -402,42 +457,4 @@ function renderAdmin() {
     if (target) { target.score_a = scoreA; target.score_b = scoreB; target.status = status; }
     if (sb && target) {
       const { error } = await sb.from("matches").upsert({
-        id: target.id, stage: target.stage, group_name: target.group_name, court: target.court,
-        match_no: target.match_no, team_a: target.team_a, team_b: target.team_b,
-        score_a: scoreA, score_b: scoreB, status, updated_at: new Date().toISOString()
-      });
-      el.querySelector("#admin-status").textContent = error ? `保存エラー: ${error.message}` : "保存しました";
-    }
-    renderAll();
-  });
-}
-
-function renderAll() {
-  renderStageSection("panel-schedule", "全試合進行表", null);
-  renderStageSection("panel-league1", "1次リーグ", "league1");
-  renderStageSection("panel-league2", "2次リーグ", "league2");
-  renderTournamentBracket();
-  renderResults();
-  renderRules();
-  renderAdmin();
-}
-
-const tabs = ["results", "rules", "schedule", "league1", "league2", "tournament", "game", "admin"];
-function switchTab(tab) {
-  document.querySelectorAll(".bottom-nav .tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-  tabs.forEach((t) => document.getElementById(`panel-${t}`)?.classList.toggle("hidden", t !== tab));
-}
-document.querySelectorAll(".bottom-nav .tab").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
-
-async function load() {
-  if (sb) {
-    const { data } = await sb.from("matches").select("*").order("match_no", { ascending: true });
-    if (data && data.length) {
-      const map = new Map(data.map((r) => [r.id, r]));
-      matches = initialMatches.map((m) => ({ ...m, ...(map.get(m.id) || {}) }));
-    }
-  }
-  renderAll();
-  mountReactionGame(document.getElementById("panel-game"), sb);
-}
-load();
+        id: target.id, stage: target.stage,
