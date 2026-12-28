@@ -15,14 +15,15 @@
       document.documentElement.setAttribute("data-theme", t);
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=20261229b">
+  <link rel="stylesheet" href="./style.css?v=20261229c">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="./config.js?v=20261229b"></script>
+  <script src="./config.js?v=20261229c"></script>
 </head>
 <body>
   <div id="intro" aria-hidden="true">
     <div class="intro-card">
       <img id="intro-img" alt="筑紫グランプリ2026">
+      <div id="intro-snow" class="intro-snow" aria-hidden="true"></div>
       <button type="button" id="skip-intro" class="skip-btn">SKIP ▸</button>
     </div>
   </div>
@@ -67,20 +68,52 @@
   <script>
     (function () {
       var intro = document.getElementById("intro");
+      var snowHost = document.getElementById("intro-snow");
       var skip = document.getElementById("skip-intro");
-      var closed = false;
-      function closeIntroNow() {
-        if (closed || !intro) return;
-        closed = true;
-        intro.classList.add("out");
-        intro.style.display = "none";
-        setTimeout(function () { intro.remove(); }, 300);
+      var startedExit = false;
+
+      function spawnSnowflakes() {
+        if (!snowHost || snowHost.dataset.spawned === "1") return;
+        snowHost.dataset.spawned = "1";
+        var count = 34;
+        for (var i = 0; i < count; i++) {
+          var flake = document.createElement("span");
+          flake.className = "snow-flake";
+          var size = 5 + Math.random() * 8;
+          var left = Math.random() * 100;
+          var drift = (Math.random() - 0.5) * 140;
+          var delay = Math.random() * 0.25;
+          var duration = 0.75 + Math.random() * 0.55;
+          flake.style.width = size + "px";
+          flake.style.height = size + "px";
+          flake.style.left = left + "%";
+          flake.style.setProperty("--drift", drift + "px");
+          flake.style.animationDelay = delay + "s";
+          flake.style.animationDuration = duration + "s";
+          snowHost.appendChild(flake);
+        }
       }
-      if (skip) skip.addEventListener("click", closeIntroNow);
-      if (intro) intro.addEventListener("click", function (e) { if (e.target === intro) closeIntroNow(); });
-      setTimeout(closeIntroNow, 2200);
+
+      function closeIntroWithSnow() {
+        if (startedExit || !intro) return;
+        startedExit = true;
+        spawnSnowflakes();
+        intro.classList.add("out", "snow-exit");
+        setTimeout(function () {
+          if (intro && intro.parentNode) intro.remove();
+        }, 1050);
+      }
+
+      window.__closeIntroWithSnow = closeIntroWithSnow;
+      if (skip) skip.addEventListener("click", closeIntroWithSnow);
+      if (intro) {
+        intro.addEventListener("click", function (e) {
+          if (e.target === intro) closeIntroWithSnow();
+        });
+      }
+      setTimeout(closeIntroWithSnow, 5000);
     })();
   </script>
-  <script type="module" src="./app.js?v=20261229b"></script>
+  <script type="module" src="./app.js?v=20261229c"></script>
 </body>
 </html>
