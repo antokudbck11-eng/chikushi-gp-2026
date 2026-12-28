@@ -90,15 +90,17 @@ function loadMatches() {
     const raw = localStorage.getItem(STORAGE_KEY_MATCHES);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length) return parsed;
+      if (Array.isArray(parsed) && parsed.length) {
+        return parsed.map((m) => ({ ...m, stage: cleanQuotaLabel(m.stage || "1次リーグ") }));
+      }
     }
   } catch (e) {}
   return buildInitialMatches();
 }
 
-function saveMatches(matches) {
+function saveMatches(nextMatches) {
   try {
-    localStorage.setItem(STORAGE_KEY_MATCHES, JSON.stringify(matches));
+    localStorage.setItem(STORAGE_KEY_MATCHES, JSON.stringify(nextMatches));
   } catch (e) {}
 }
 
@@ -116,18 +118,16 @@ const prefBadge = (name) => {
   return pref ? `<span class="pref-badge" data-pref="${pref}">${pref}</span>` : "";
 };
 
-// Header & Images
 const siteTitleEl = document.getElementById("site-title");
 const siteMetaEl = document.getElementById("site-meta");
-if (siteTitleEl && cfg.title) siteTitleEl.textContent = cfg.title;
-if (siteMetaEl && cfg.meta) siteMetaEl.textContent = cfg.meta;
+if (siteTitleEl && cfg.title) siteTitleEl.textContent = cleanQuotaLabel(cfg.title);
+if (siteMetaEl && cfg.meta) siteMetaEl.textContent = cleanQuotaLabel(cfg.meta);
 
 const introImg = document.getElementById("intro-img");
 const heroImg = document.getElementById("hero-img");
 if (introImg && cfg.introImage) introImg.src = cfg.introImage;
 if (heroImg && cfg.heroImage) heroImg.src = cfg.heroImage;
 
-// Theme Toggle
 const themeBtn = document.getElementById("theme-toggle");
 function applyTheme(theme) {
   const next = theme === "light" ? "light" : "dark";
@@ -139,7 +139,6 @@ themeBtn?.addEventListener("click", () => {
   applyTheme(cur === "dark" ? "light" : "dark");
 });
 
-// Intro（5秒表示 → 雪の結晶が舞いながらフェードアウト）
 const closeIntro = () => {
   if (typeof window.__closeIntroWithSnow === "function") {
     window.__closeIntroWithSnow();
@@ -154,7 +153,6 @@ document.getElementById("intro")?.addEventListener("click", (e) => {
 });
 setTimeout(closeIntro, 5000);
 
-// Tabs
 const panels = {
   results: document.getElementById("panel-results"),
   rules: document.getElementById("panel-rules"),
@@ -182,15 +180,18 @@ document.querySelectorAll(".bottom-nav .tab").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
 
-function computeLeagueStandings(leagueKey) {
-  const leagueTeams = TEAMS.filter((t) => t.league === leagueKey).map((t) => t.name);
+function computeLeagueStandings(leagueKey, stageFilter = "1次リーグ", customTeams = null) {
+  const leagueTeams = Array.isArray(customTeams) && customTeams.length
+    ? customTeams
+    : TEAMS.filter((t) => t.league === leagueKey).map((t) => t.name);
+
   const stats = new Map();
   leagueTeams.forEach((name) => {
     stats.set(name, { name, w: 0, d: 0, l: 0, pts: 0, gf: 0, ga: 0, vs: new Map() });
   });
 
   matches
-    .filter((m) => m.stage === "1次リーグ" && m.status === "done" && m.score1 != null && m.score2 != null)
+    .filter((m) => cleanQuotaLabel(m.stage) === stageFilter && m.status === "done" && m.score1 != null && m.score2 != null)
     .forEach((m) => {
       if (!stats.has(m.team1) || !stats.has(m.team2)) return;
       const s1 = stats.get(m.team1);
@@ -225,8 +226,8 @@ function computeLeagueStandings(leagueKey) {
   return { leagueTeams, rows };
 }
 
-function renderLeagueBlock(leagueKey) {
-  const { leagueTeams, rows } = computeLeagueStandings(leagueKey);
+function renderLeagueBlock(leagueKey, stageFilter = "1次リーグ", customTeams = null) {
+  const { leagueTeams, rows } = computeLeagueStandings(leagueKey, stageFilter, customTeams);
   const standingsRows = rows
     .map((r, i) => `
       <tr>
@@ -268,7 +269,7 @@ function renderLeagueBlock(leagueKey) {
       <div class="card">
         <div class="standings-head">
           <h3>${leagueKey}リーグ順位表</h3>
-          <span class="status-pill">1次リーグ</span>
+          <span class="status-pill">${stageFilter}</span>
         </div>
         <div class="matrix-wrap">
           <table class="standings-table">
@@ -306,6 +307,21 @@ function renderLeagueBlock(leagueKey) {
       </div>
     </div>
   `;
+}
+
+function getOverallRanking() {
+  const all = [];
+  ["A", "B", "C", "D"].forEach((k) => {
+    const { rows } = computeLeagueStandings(k, "1次リーグ");
+    rows.forEach((r, idx) => {
+      all.push({ ...r, league: k, leagueRank: idx + 1 });
+    });
+  });
+  return all.sort((a, b) => {
+    if (a.leagueRank !== b.leagueRank) return a.leagueRank - b.leagueRank;
+    if (b.pts !== a.pts) return b.pts - a.pts;
+    return (b.gf - b.ga) - (a.gf - a.ga);
+  });
 }
 
 function renderSchedule() {
@@ -346,7 +362,7 @@ function renderSchedule() {
           <div class="match-card ${m.court === "B" ? "court-b" : ""}">
             <div class="chip-row">
               <span class="stage-chip">${cleanQuotaLabel(m.stage || "1次リーグ")}</span>
-              <span class="muted">${m.court}コート ${m.label} · ${m.status}</span>
+              <span class="muted">${cleanQuotaLabel(m.court)}コート ${m.label} · ${m.status}</span>
             </div>
             <div class="team-line">
               <div class="team-left"><span>${m.team1}</span>${prefBadge(m.team1)}${win1 ? `<span class="win-badge">WIN</span>` : ""}</div>
@@ -428,10 +444,10 @@ function renderLeague1() {
   el.innerHTML = `
     <h2 class="section-heading">1次リーグ</h2>
     <div class="league-grid">
-      ${renderLeagueBlock("A")}
-      ${renderLeagueBlock("B")}
-      ${renderLeagueBlock("C")}
-      ${renderLeagueBlock("D")}
+      ${renderLeagueBlock("A", "1次リーグ")}
+      ${renderLeagueBlock("B", "1次リーグ")}
+      ${renderLeagueBlock("C", "1次リーグ")}
+      ${renderLeagueBlock("D", "1次リーグ")}
     </div>
   `;
 }
@@ -439,39 +455,133 @@ function renderLeague1() {
 function renderLeague2() {
   const el = panels.league2;
   if (!el) return;
+  const overall = getOverallRanking();
+  const topGroup = overall.slice(0, 5).map((r) => r.name);
+  const secGroup = overall.slice(5, 10).map((r) => r.name);
+
   el.innerHTML = `
     <h2 class="section-heading">2次リーグ</h2>
-    <div class="card"><p class="muted" style="margin:0;">1次リーグの結果確定後、2次リーグの順位表・対戦表が反映されます。</p></div>
+    <div class="league-grid">
+      ${renderLeagueBlock("上位", "2次リーグ", topGroup)}
+      ${renderLeagueBlock("中位", "2次リーグ", secGroup)}
+    </div>
   `;
 }
 
 function renderTournament() {
   const el = panels.tournament;
   if (!el) return;
+  const overall = getOverallRanking();
+  const seed = (i) => (overall[i] ? overall[i].name : `未定${i + 1}`);
+  const doneFinals = matches.filter((m) => ["トーナメント", "FINAL"].includes(cleanQuotaLabel(m.stage)) && m.status === "done");
+  const finalMatch = doneFinals[doneFinals.length - 1] || null;
+  const champName = finalMatch && finalMatch.score1 != null && finalMatch.score2 != null
+    ? (finalMatch.score1 >= finalMatch.score2 ? finalMatch.team1 : finalMatch.team2)
+    : "未定";
+  const runnerName = finalMatch && finalMatch.score1 != null && finalMatch.score2 != null
+    ? (finalMatch.score1 >= finalMatch.score2 ? finalMatch.team2 : finalMatch.team1)
+    : "未定";
+
+  const matchBox = (code, t1, t2, isFinal = false) => `
+    <div class="tb-match ${isFinal ? "is-done" : ""}">
+      <div class="tb-code">${code}</div>
+      <div class="tb-row"><span class="tb-team">${t1}</span><span class="tb-score">-</span></div>
+      <div class="tb-row"><span class="tb-team">${t2}</span><span class="tb-score">-</span></div>
+    </div>
+  `;
+
   el.innerHTML = `
     <h2 class="section-heading">トーナメント</h2>
-    <div class="card"><p class="muted" style="margin:0;">2次リーグ終了後、決勝トーナメント表が反映されます。</p></div>
+    <div class="tb-stack">
+      <div class="card">
+        <div class="tb-grid">
+          <div class="tb-col">
+            ${matchBox("QF-1", seed(0), seed(7))}
+            ${matchBox("QF-2", seed(3), seed(4))}
+            ${matchBox("QF-3", seed(2), seed(5))}
+            ${matchBox("QF-4", seed(1), seed(6))}
+          </div>
+          <div class="tb-col">
+            ${matchBox("SF-1", "QF-1勝者", "QF-2勝者")}
+            ${matchBox("SF-2", "QF-3勝者", "QF-4勝者")}
+          </div>
+          <div class="tb-col">
+            ${matchBox("FINAL", "SF-1勝者", "SF-2勝者", true)}
+          </div>
+          <div class="tb-col tb-final-col">
+            <div class="tb-champ">
+              <div class="tb-champ-badge">🏆 優勝</div>
+              <div class="tb-champ-name">${champName}</div>
+            </div>
+            <div class="tb-runner">
+              <div class="tb-runner-badge">🥈 準優勝</div>
+              <div class="tb-runner-name">${runnerName}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   `;
 }
 
 function renderResults() {
   const el = panels.results;
   if (!el) return;
+  const overall = getOverallRanking();
+  const medals = [
+    ["medal-gold", "🥇 優勝（1位）", overall[0]],
+    ["medal-silver", "🥈 準優勝（2位）", overall[1]],
+    ["medal-bronze", "🥉 第3位", overall[2]]
+  ];
+
+  const podiumHtml = `
+    <div class="podium-grid">
+      ${medals.map(([cls, label, item]) => `
+        <div class="podium-card ${cls}">
+          <div class="podium-rank">${label}</div>
+          <div class="podium-team">${item ? item.name : "集計中"}</div>
+          <div class="podium-pref">${item ? prefBadge(item.name) : ""}</div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+
+  const rankRowsHtml = overall.slice(3).map((item, idx) => `
+    <div class="rank-list-row">
+      <span class="rank-badge">${idx + 4}位</span>
+      <span class="rank-team">${item.name}</span>
+      ${prefBadge(item.name)}
+    </div>
+  `).join("");
+
   const doneMatches = matches.filter((m) => m.status === "done" && m.score1 != null && m.score2 != null);
-  const rows = doneMatches
+  const resultRows = doneMatches
     .map((m) => `
       <tr>
-        <td>${m.court}コート ${m.label}</td>
+        <td>${cleanQuotaLabel(m.court)}コート ${m.label}</td>
         <td>${m.team1}</td>
         <td class="num"><b>${m.score1} - ${m.score2}</b></td>
         <td>${m.team2}</td>
       </tr>
     `)
     .join("");
+
   el.innerHTML = `
-    <h2 class="section-heading">試合結果一覧</h2>
-    <div class="card">
-      ${rows ? `<table><thead><tr><th>試合</th><th>チーム1</th><th class="num">スコア</th><th>チーム2</th></tr></thead><tbody>${rows}</tbody></table>` : `<p class="muted" style="margin:0;">確定済みの試合結果はまだありません。</p>`}
+    <h2 class="section-heading">試合結果・順位</h2>
+    <div class="final-stack">
+      <div class="card">
+        <h3 class="final-ranking-title">最終順位・表彰台</h3>
+        ${podiumHtml}
+        <div class="rank-list-grid">${rankRowsHtml}</div>
+      </div>
+      <div class="league-tables-slot league-grid">
+        ${renderLeagueBlock("A", "1次リーグ")}
+        ${renderLeagueBlock("B", "1次リーグ")}
+      </div>
+      <div class="card">
+        <h3 class="final-ranking-title">試合結果一覧</h3>
+        ${resultRows ? `<table><thead><tr><th>試合</th><th>チーム1</th><th class="num">スコア</th><th>チーム2</th></tr></thead><tbody>${resultRows}</tbody></table>` : `<p class="muted" style="margin:0;">確定済みの試合結果はまだありません。</p>`}
+      </div>
     </div>
   `;
 }
@@ -483,6 +593,7 @@ function renderRules() {
     <h2 class="section-heading">大会要項・会場案内</h2>
     <div class="card">
       <p style="margin:0 0 8px;"><b>会場：</b>太宰府市総合体育館（とびうめアリーナ）</p>
+      ${cfg.seatingImage ? `<img class="seating-img" src="${cfg.seatingImage}" alt="会場座席表">` : ""}
       <p class="muted" style="margin:0;">試合開始時刻・コート割当は当日の進行状況により変更される場合があります。</p>
     </div>
   `;
@@ -526,7 +637,7 @@ function renderAdmin() {
   }
 
   const options = matches
-    .map((m, i) => `<option value="${i}">${m.court}コート ${m.label}（${m.team1} vs ${m.team2}）</option>`)
+    .map((m, i) => `<option value="${i}">${cleanQuotaLabel(m.court)}コート ${m.label}（${m.team1} vs ${m.team2}）</option>`)
     .join("");
   const first = matches[0] || { score1: 0, score2: 0, status: "scheduled" };
 
@@ -550,7 +661,7 @@ function renderAdmin() {
     </div>
   `;
 
-  el.querySelector("#adm-save")?.addEventListener("click", () => {
+  el.querySelector("#adm-save")?.addEventListener("click", async () => {
     const idx = Number(el.querySelector("#adm-match")?.value || 0);
     const target = matches[idx];
     if (!target) return;
@@ -560,6 +671,18 @@ function renderAdmin() {
     target.score1 = s1Raw === "" ? null : Number(s1Raw);
     target.score2 = s2Raw === "" ? null : Number(s2Raw);
     saveMatches(matches);
+
+    if (sb && typeof sb.from === "function") {
+      try {
+        await sb.from("matches").upsert({
+          id: target.id,
+          status: target.status,
+          score1: target.score1,
+          score2: target.score2
+        });
+      } catch (e) {}
+    }
+
     const st = el.querySelector("#admin-status");
     if (st) st.textContent = "保存しました。";
   });
