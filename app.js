@@ -65,7 +65,7 @@ const closeIntro = () => {
   if (!intro) return;
   intro.classList.add("out");
   intro.style.display = "none";
-  setTimeout(() => intro.remove(), 300);
+  setTimeout(() => intro.remove(), 600);
 };
 document.getElementById("skip-intro")?.addEventListener("click", closeIntro);
 intro?.addEventListener("click", (e) => { if (e.target === intro) closeIntro(); });
@@ -89,7 +89,7 @@ const sb = (window.supabase && cfg.supabase && cfg.supabase.url && cfg.supabase.
   ? window.supabase.createClient(cfg.supabase.url, cfg.supabase.anonKey)
   : null;
 
-// Excel「ｽｹｼﾞｭｰﾙ」準拠：式典・アップ・休憩イベント
+// Excel「ｽｹｼﾞｭｰﾙ」準拠：大会・アップ・休憩イベント
 const CEREMONY_SCHEDULE = [
   { time: "08:00", label: "開場", courtA: "", courtB: "" },
   {
@@ -547,15 +547,15 @@ function renderStageSection(targetId, titleText, stageKeyOrNull, allowCourtSelec
     `
     : "";
 
-  const headingSuffix = activeCourt ? `（${activeCourt}コート50枠）` : "（A50・B50枠）";
+  const headingSuffix = activeCourt ? `（${activeCourt}）` : "";
   const headersHtml = activeCourt === "A"
-    ? `<div class="court-headers" style="grid-template-columns:1fr;"><div class="court-banner a">Aコート（50試合枠）</div></div>`
+    ? `<div class="court-headers" style="grid-template-columns:1fr;"><div class="court-banner a">Aコート</div></div>`
     : activeCourt === "B"
-      ? `<div class="court-headers" style="grid-template-columns:1fr;"><div class="court-banner b">Bコート（50試合枠）</div></div>`
+      ? `<div class="court-headers" style="grid-template-columns:1fr;"><div class="court-banner b">Bコート</div></div>`
       : `
         <div class="court-headers">
-          <div class="court-banner a">Aコート（50試合枠）</div>
-          <div class="court-banner b">Bコート（50試合枠）</div>
+          <div class="court-banner a">Aコート</div>
+          <div class="court-banner b">Bコート</div>
         </div>
       `;
 
@@ -779,7 +779,7 @@ function renderRules() {
       <p><b>主催：</b>${cfg.tournament.organizer}</p>
       <p><b>日時・会場：</b>${cfg.tournament.dateText} ／ ${cfg.tournament.venue}</p>
       <p><b>参加料・お弁当：</b>${cfg.tournament.feeNote} ／ ${cfg.tournament.lunchNote}</p>
-      <h3>開場・アップ・会議・式典スケジュール</h3>
+      <h3>開場・アップ・会議・大会スケジュール</h3>
       <ul>${scheduleRows}</ul>
       <img class="seating-img" src="./venue.jpg" alt="座席割表" onerror="this.style.display='none'">
     </div>
