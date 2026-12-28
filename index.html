@@ -15,15 +15,14 @@
       document.documentElement.setAttribute("data-theme", t);
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=20261229">
+  <link rel="stylesheet" href="./style.css?v=20261229b">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="./config.js?v=20261229"></script>
+  <script src="./config.js?v=20261229b"></script>
 </head>
 <body>
   <div id="intro" aria-hidden="true">
     <div class="intro-card">
       <img id="intro-img" alt="筑紫グランプリ2026">
-      <div class="intro-when"><b>2027.01.16</b> SAT ｜ とびうめアリーナ</div>
       <button type="button" id="skip-intro" class="skip-btn">SKIP ▸</button>
     </div>
   </div>
@@ -55,14 +54,14 @@
   </main>
 
   <nav class="bottom-nav" aria-label="メインナビゲーション">
-    <button class="tab" data-tab="results" type="button">結果</button>
-    <button class="tab" data-tab="rules" type="button">要項</button>
-    <button class="tab active" data-tab="schedule" type="button">試合</button>
-    <button class="tab" data-tab="league1" type="button">1次リーグ</button>
-    <button class="tab" data-tab="league2" type="button">2次リーグ</button>
-    <button class="tab" data-tab="tournament" type="button">トーナメント</button>
-    <button class="tab" data-tab="game" type="button">ゲーム</button>
-    <button class="tab" data-tab="admin" type="button">管理</button>
+    <button class="tab" data-tab="results" type="button"><span class="tab-icon">🏆</span><span class="tab-label">結果</span></button>
+    <button class="tab" data-tab="rules" type="button"><span class="tab-icon">📋</span><span class="tab-label">要項</span></button>
+    <button class="tab active" data-tab="schedule" type="button"><span class="tab-icon">🗓</span><span class="tab-label">試合</span></button>
+    <button class="tab" data-tab="league1" type="button"><span class="tab-icon">📊</span><span class="tab-label">1次リーグ</span></button>
+    <button class="tab" data-tab="league2" type="button"><span class="tab-icon">📈</span><span class="tab-label">2次リーグ</span></button>
+    <button class="tab" data-tab="tournament" type="button"><span class="tab-icon">🥇</span><span class="tab-label">トーナメント</span></button>
+    <button class="tab" data-tab="game" type="button"><span class="tab-icon">⚡</span><span class="tab-label">ゲーム</span></button>
+    <button class="tab" data-tab="admin" type="button"><span class="tab-icon">⚙</span><span class="tab-label">管理</span></button>
   </nav>
 
   <script>
@@ -82,6 +81,6 @@
       setTimeout(closeIntroNow, 2200);
     })();
   </script>
-  <script type="module" src="./app.js?v=20261229"></script>
+  <script type="module" src="./app.js?v=20261229b"></script>
 </body>
 </html>
