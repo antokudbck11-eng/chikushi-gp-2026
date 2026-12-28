@@ -15,9 +15,9 @@
       document.documentElement.setAttribute("data-theme", t);
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=20261229d">
+  <link rel="stylesheet" href="./style.css?v=20261229g">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="./config.js?v=20261229d"></script>
+  <script src="./config.js?v=20261229g"></script>
 </head>
 <body>
   <div id="intro" aria-hidden="true">
@@ -75,17 +75,23 @@
       function spawnSnowflakes() {
         if (!snowHost || snowHost.dataset.spawned === "1") return;
         snowHost.dataset.spawned = "1";
-        var count = 34;
+        var count = 42;
         for (var i = 0; i < count; i++) {
           var flake = document.createElement("span");
           flake.className = "snow-flake";
-          var size = 5 + Math.random() * 8;
+          var isGlyph = (i % 3 === 0);
+          if (isGlyph) {
+            flake.textContent = "❄";
+            flake.style.fontSize = (9 + Math.random() * 8) + "px";
+          } else {
+            var size = 4 + Math.random() * 6;
+            flake.style.width = size + "px";
+            flake.style.height = size + "px";
+          }
           var left = Math.random() * 100;
-          var drift = (Math.random() - 0.5) * 140;
-          var delay = Math.random() * 0.25;
-          var duration = 0.75 + Math.random() * 0.55;
-          flake.style.width = size + "px";
-          flake.style.height = size + "px";
+          var drift = (Math.random() - 0.5) * 160;
+          var delay = Math.random() * 0.3;
+          var duration = 0.85 + Math.random() * 0.65;
           flake.style.left = left + "%";
           flake.style.setProperty("--drift", drift + "px");
           flake.style.animationDelay = delay + "s";
@@ -101,7 +107,7 @@
         intro.classList.add("out", "snow-exit");
         setTimeout(function () {
           if (intro && intro.parentNode) intro.remove();
-        }, 1050);
+        }, 1250);
       }
 
       window.__closeIntroWithSnow = closeIntroWithSnow;
@@ -114,6 +120,6 @@
       setTimeout(closeIntroWithSnow, 5000);
     })();
   </script>
-  <script type="module" src="./app.js?v=20261229d"></script>
+  <script type="module" src="./app.js?v=20261229g"></script>
 </body>
 </html>
