@@ -2,13 +2,32 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>筑紫グランプリ2026 速報</title>
-  <link rel="stylesheet" href="./style.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./config.js"></script>
+  <meta name="theme-color" content="#0f6b3a">
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("cgp-theme"); } catch (e) {}
+      if (t !== "dark" && t !== "light") {
+        t = (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+      }
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="stylesheet" href="./style.css?v=20261228">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="./config.js?v=20261228"></script>
 </head>
 <body>
+  <div id="intro" aria-hidden="true">
+    <div class="intro-card">
+      <img id="intro-img" alt="筑紫グランプリ2026">
+      <div class="intro-when"><b>2027.01.16</b> SAT ｜ とびうめアリーナ</div>
+      <button type="button" id="skip-intro" class="skip-btn">SKIP ▸</button>
+    </div>
+  </div>
+
   <header class="topbar">
     <div>
       <div id="site-title" class="brand-title">筑紫グランプリ2026 速報</div>
@@ -17,38 +36,35 @@
         <span id="site-meta"></span>
       </div>
     </div>
-    <div class="top-actions">
-      <button id="admin-btn" class="ghost-btn" type="button">管理（入力）</button>
-      <button id="theme-toggle" class="ghost-btn" type="button">☀ / ☾</button>
-    </div>
+    <button id="theme-toggle" class="ghost-btn" type="button">☀ / ☾</button>
   </header>
 
-  <main class="container">
+  <main id="app" class="container">
     <div id="hero-banner" class="hero-banner">
       <img id="hero-img" alt="筑紫グランプリ2026">
     </div>
 
-    <section id="panel-league1"></section>
+    <section id="panel-results" class="hidden"></section>
+    <section id="panel-rules" class="hidden"></section>
+    <section id="panel-schedule"></section>
+    <section id="panel-league1" class="hidden"></section>
     <section id="panel-league2" class="hidden"></section>
     <section id="panel-tournament" class="hidden"></section>
-    <section id="panel-standings" class="hidden"></section>
-    <section id="panel-teams" class="hidden"></section>
-    <section id="panel-seating" class="hidden"></section>
-    <section id="panel-rules" class="hidden"></section>
     <section id="panel-game" class="hidden"></section>
     <section id="panel-admin" class="hidden"></section>
   </main>
 
-  <nav class="bottom-nav" aria-label="ナビゲーション">
-    <button class="tab active" data-tab="league1" type="button">1次リーグ</button>
+  <nav class="bottom-nav" aria-label="メインナビゲーション">
+    <button class="tab" data-tab="results" type="button">結果</button>
+    <button class="tab" data-tab="rules" type="button">要項</button>
+    <button class="tab active" data-tab="schedule" type="button">試合</button>
+    <button class="tab" data-tab="league1" type="button">1次リーグ</button>
     <button class="tab" data-tab="league2" type="button">2次リーグ</button>
     <button class="tab" data-tab="tournament" type="button">トーナメント</button>
-    <button class="tab" data-tab="standings" type="button">順位表</button>
-    <button class="tab" data-tab="teams" type="button">チーム・席</button>
     <button class="tab" data-tab="game" type="button">ゲーム</button>
-    <button class="tab" data-tab="rules" type="button">要項・協賛</button>
+    <button class="tab" data-tab="admin" type="button">管理</button>
   </nav>
 
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=20261228"></script>
 </body>
 </html>
