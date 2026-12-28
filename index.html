@@ -15,9 +15,9 @@
       document.documentElement.setAttribute("data-theme", t);
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=20261228">
+  <link rel="stylesheet" href="./style.css?v=20261229">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="./config.js?v=20261228"></script>
+  <script src="./config.js?v=20261229"></script>
 </head>
 <body>
   <div id="intro" aria-hidden="true">
@@ -65,6 +65,23 @@
     <button class="tab" data-tab="admin" type="button">管理</button>
   </nav>
 
-  <script type="module" src="./app.js?v=20261228"></script>
+  <script>
+    (function () {
+      var intro = document.getElementById("intro");
+      var skip = document.getElementById("skip-intro");
+      var closed = false;
+      function closeIntroNow() {
+        if (closed || !intro) return;
+        closed = true;
+        intro.classList.add("out");
+        intro.style.display = "none";
+        setTimeout(function () { intro.remove(); }, 300);
+      }
+      if (skip) skip.addEventListener("click", closeIntroNow);
+      if (intro) intro.addEventListener("click", function (e) { if (e.target === intro) closeIntroNow(); });
+      setTimeout(closeIntroNow, 2200);
+    })();
+  </script>
+  <script type="module" src="./app.js?v=20261229"></script>
 </body>
 </html>
