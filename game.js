@@ -241,14 +241,14 @@ export function mountReactionGame(container, sb = null) {
     if (activeGame === "flash") renderFlashGame();
   }
 
-  // ① 10秒連打
+  // ① 10秒連打（出現間隔を2倍速＋2個同時出現でボタン量を約2倍以上）
   function renderTapGame() {
     const stage = container.querySelector("#gp-stage");
     if (!stage) return;
     stage.innerHTML = `
       <div class="card" style="text-align:center;">
         <h3 style="margin:0 0 6px;">① 内野キャッチ・連打チャレンジ（10秒）</h3>
-        <p class="muted" style="margin:0 0 12px;font-size:12px;">🏐 +1点 / ⭐ +2点 / 💣 -2点</p>
+        <p class="muted" style="margin:0 0 12px;font-size:12px;">🏐 +1点 / ⭐ +2点 / 💣 -2点（ラッシュ中！）</p>
         <div style="display:flex;justify-content:center;gap:24px;margin-bottom:12px;font-weight:800;">
           <div>残り：<span id="tap-time">${tapTimeLeft.toFixed(1)}</span>秒</div>
           <div>スコア：<span id="tap-score">${tapCount}</span>点</div>
@@ -268,19 +268,19 @@ export function mountReactionGame(container, sb = null) {
     const scoreEl = stage.querySelector("#tap-score");
     const msgEl = stage.querySelector("#tap-msg");
 
-    function spawnBall() {
+    function spawnSingleBall() {
       if (!tapRunning || !arena) return;
       const ball = document.createElement("button");
       const roll = Math.random();
-      const type = roll < 0.18 ? "bomb" : (roll < 0.42 ? "bonus" : "normal");
+      const type = roll < 0.16 ? "bomb" : (roll < 0.42 ? "bonus" : "normal");
       ball.type = "button";
       ball.textContent = type === "bomb" ? "💣" : (type === "bonus" ? "⭐" : "🏐");
       ball.style.cssText = `
-        position:absolute;left:${8 + Math.random() * 76}%;top:${10 + Math.random() * 68}%;
-        width:54px;height:54px;border-radius:999px;
+        position:absolute;left:${6 + Math.random() * 78}%;top:${8 + Math.random() * 70}%;
+        width:52px;height:52px;border-radius:999px;
         border:2px solid ${type === "bomb" ? "#ef4444" : (type === "bonus" ? "#fef08a" : "#fde047")};
         background:${type === "bomb" ? "#7f1d1d" : (type === "bonus" ? "#b45309" : "#1e293b")};
-        color:#fff;font-size:24px;cursor:pointer;
+        color:#fff;font-size:23px;cursor:pointer;
       `;
       ball.addEventListener("click", () => {
         if (!tapRunning) return;
@@ -291,7 +291,12 @@ export function mountReactionGame(container, sb = null) {
         ball.remove();
       });
       arena.appendChild(ball);
-      setTimeout(() => { if (ball.isConnected) ball.remove(); }, 1150);
+      setTimeout(() => { if (ball.isConnected) ball.remove(); }, 1050);
+    }
+
+    function spawnBallBatch() {
+      spawnSingleBall();
+      if (Math.random() < 0.65) spawnSingleBall();
     }
 
     startBtn?.addEventListener("click", () => {
@@ -301,10 +306,10 @@ export function mountReactionGame(container, sb = null) {
       tapTimeLeft = 10.0;
       tapCount = 0;
       if (scoreEl) scoreEl.textContent = "0";
-      if (msgEl) msgEl.textContent = "ボールをタップしまくれ！";
+      if (msgEl) msgEl.textContent = "次々出るボールをタップしまくれ！";
       arena.innerHTML = "";
-      spawnBall();
-      tapSpawnTimer = setInterval(spawnBall, 420);
+      spawnBallBatch();
+      tapSpawnTimer = setInterval(spawnBallBatch, 210);
       const startedAt = performance.now();
       tapTimer = setInterval(() => {
         const elapsed = (performance.now() - startedAt) / 1000;
@@ -442,14 +447,14 @@ export function mountReactionGame(container, sb = null) {
     bindTop10Prompt("stop", () => updateRankArea("stop", "③ 7.77目押し（誤差が小さい順）"));
   }
 
-  // ④ フラッシュ記憶（表示時間 750ms に短縮）
+  // ④ フラッシュ記憶（表示時間 250ms = 0.25秒）
   function renderFlashGame() {
     const stage = container.querySelector("#gp-stage");
     if (!stage) return;
 
     stage.innerHTML = `
       <div class="card" style="text-align:center;">
-        <h3 style="margin:0 0 6px;">④ チーム名・県名フラッシュ記憶（全5問・0.75秒）</h3>
+        <h3 style="margin:0 0 6px;">④ チーム名・県名フラッシュ記憶（全5問・0.25秒）</h3>
         <div id="flash-box" style="min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:12px;background:var(--card-2);border:1px solid var(--border);margin-bottom:12px;">
           <button id="flash-start" class="primary-btn" type="button" style="padding:10px 22px;font-size:14px;">チャレンジ開始</button>
         </div>
@@ -513,7 +518,7 @@ export function mountReactionGame(container, sb = null) {
             flashTimer = setTimeout(nextRound, 900);
           });
         });
-      }, 750);
+      }, 250);
     }
 
     function startGame() {
