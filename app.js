@@ -35,7 +35,13 @@ const bannerCandidates = [
 applyImageWithFallback(document.getElementById("hero-img"), bannerCandidates, () => {
   document.getElementById("hero-banner")?.classList.add("hidden");
 });
-applyImageWithFallback(document.getElementById("intro-img"), bannerCandidates);
+
+// イントロのみ top.jpg を優先（未配置時はバナー候補へフォールバック）
+const introCandidates = [
+  "./top.jpg",
+  ...bannerCandidates
+];
+applyImageWithFallback(document.getElementById("intro-img"), introCandidates);
 
 // Intro
 const intro = document.getElementById("intro");
