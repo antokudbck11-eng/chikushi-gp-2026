@@ -1,1 +1,1 @@
-# chikushi-gp-2026
+# chikushi-grandprix-2026
