@@ -922,44 +922,6 @@ th.num, td.num { text-align: right; }
 .teams-table td {font-size:12px;}
 @media(max-width:480px) {.teams-table td {font-size:10px;} .teams-table th:nth-child(2){width:44%;}.rules-section{padding:12px;}}
 
-/* Mobile-first team list: no horizontal scrolling */
-#panel-teams .team-list-card { padding: 8px; width:100%; overflow:visible; }
-#panel-teams .teams-table { width:100%; table-layout:fixed; }
-#panel-teams .teams-table th,#panel-teams .teams-table td { padding:10px 6px; font-size:14px; line-height:1.45; vertical-align:middle; }
-#panel-teams .teams-table th:first-child,#panel-teams .teams-table td:first-child { width:85px; text-align:center; }
-#panel-teams .teams-table th:nth-child(2) { width:38%; }
-#panel-teams .team-number strong { display:block; font-size:17px; margin-bottom:5px; }
-#panel-teams .team-number .pref-badge { display:inline-flex; font-size:10px; }
-#panel-teams .team-one-line { font-weight:800; white-space:nowrap; letter-spacing:-.055em; }
-#panel-teams .team-note { overflow-wrap:anywhere; }
-@media(max-width:700px) {
- #panel-teams .team-list-card { padding:5px; }
- #panel-teams .teams-table,#panel-teams .teams-table tbody { display:block; width:100%; }
- #panel-teams .teams-table thead { display:none; }
- #panel-teams .teams-table tr { display:grid; width:100%; grid-template-columns:58px minmax(0,1fr); grid-template-rows:auto auto; align-items:center; border-bottom:1px solid var(--border); }
- #panel-teams .teams-table td { border:0; min-width:0; }
- #panel-teams .teams-table td.team-number { grid-column:1;grid-row:1 / span 2; width:auto; padding:8px 2px; }
- #panel-teams .teams-table td.team-one-line { grid-column:2;grid-row:1; width:auto; padding:10px 3px 2px; font-size:clamp(10px,3.15vw,15px); letter-spacing:-.07em; overflow:visible; }
- #panel-teams .teams-table td.team-note { grid-column:2;grid-row:2; padding:2px 3px 10px; font-size:clamp(11px,3vw,13px); line-height:1.5; }
- #panel-teams .team-number strong { font-size:15px; }
- #panel-teams .team-number .pref-badge { padding:1px 3px; font-size:9px; }
-}
-@media(max-width:350px) { #panel-teams .teams-table tr {grid-template-columns:51px minmax(0,1fr);} #panel-teams .teams-table td.team-one-line {font-size:10px;letter-spacing:-.09em;} }
-
-/* Prefecture badge to the right of team name */
-#panel-teams .team-one-line { display:flex; align-items:center; gap:4px; min-width:0; }
-#panel-teams .team-one-line .team-label { white-space:nowrap; min-width:0; flex:1 1 auto; }
-#panel-teams .team-one-line .pref-badge { flex:0 0 auto; font-size:9px; padding:1px 4px; letter-spacing:-.05em; }
-@media(max-width:700px) {
- #panel-teams .teams-table tr { grid-template-columns:34px minmax(0,1fr); }
- #panel-teams .teams-table td.team-one-line { gap:3px; font-size:clamp(9px,2.85vw,13px); letter-spacing:-.075em; }
- #panel-teams .team-one-line .pref-badge { font-size:8px; padding:1px 3px; }
-}
-@media(max-width:350px) {
- #panel-teams .teams-table tr { grid-template-columns:29px minmax(0,1fr); }
- #panel-teams .teams-table td.team-one-line { font-size:9px; }
-}
-
 /* Date above venue on narrow screens */
 #site-meta .meta-date::after { content: "｜ "; }
 @media (max-width: 700px) {
@@ -969,18 +931,51 @@ th.num, td.num { text-align: right; }
   #site-meta .meta-date::after { content:none; }
 }
 
-/* Team name and prefecture badge: adjacent, readable, no page overflow */
-#panel-teams .team-one-line { display:flex; align-items:center; justify-content:flex-start; gap:5px; min-width:0; }
-#panel-teams .team-one-line .team-label { flex:0 1 auto; width:auto; min-width:0; white-space:nowrap; font-weight:800; }
-#panel-teams .team-one-line .pref-badge { flex:0 0 auto; margin:0; white-space:nowrap; }
-@media (max-width:700px) {
- #panel-teams .team-list-card {padding:5px;}
- #panel-teams .teams-table tr {grid-template-columns:25px minmax(0,1fr);}
- #panel-teams .teams-table td.team-number {padding:7px 1px;}
- #panel-teams .teams-table td.team-one-line {padding:9px 1px 2px;gap:3px;font-size:clamp(10px,3.45vw,15px);letter-spacing:-.065em;}
- #panel-teams .team-one-line .pref-badge {font-size:8px;padding:1px 2px;letter-spacing:-.07em;}
+
+/* Participant list: stable 3-column table on desktop and mobile */
+#panel-teams .team-list-card {padding:10px;overflow:hidden;max-width:100%;}
+#panel-teams .teams-table {width:100%;table-layout:fixed;border-collapse:collapse;}
+#panel-teams .teams-table th,#panel-teams .teams-table td {box-sizing:border-box;padding:10px 7px;vertical-align:middle;line-height:1.45;}
+#panel-teams .teams-table th:nth-child(1),#panel-teams .teams-table td:nth-child(1) {width:7%;text-align:center;}
+#panel-teams .teams-table th:nth-child(2),#panel-teams .teams-table td:nth-child(2) {width:47%;}
+#panel-teams .teams-table th:nth-child(3),#panel-teams .teams-table td:nth-child(3) {width:46%;}
+#panel-teams .team-one-line {display:flex;align-items:center;justify-content:flex-start;gap:5px;min-width:0;white-space:normal;}
+#panel-teams .team-one-line .team-label {font-weight:800;font-size:15px;white-space:nowrap;min-width:0;flex:0 1 auto;letter-spacing:-.04em;}
+#panel-teams .team-one-line .pref-badge {flex:0 0 auto;white-space:nowrap;font-size:10px;padding:2px 4px;}
+#panel-teams .team-note {font-size:13px;overflow-wrap:anywhere;}
+#panel-teams .team-number strong {font-size:16px;}
+@media(max-width:700px) {
+ #panel-teams .team-list-card {padding:3px;}
+ #panel-teams .teams-table,#panel-teams .teams-table tbody {display:table;width:100%;}
+ #panel-teams .teams-table thead {display:table-header-group;}
+ #panel-teams .teams-table tr {display:table-row;width:auto;}
+ #panel-teams .teams-table td {display:table-cell;border-bottom:1px solid var(--border);}
+ #panel-teams .teams-table th,#panel-teams .teams-table td {padding:8px 2px;}
+ #panel-teams .teams-table th:nth-child(1),#panel-teams .teams-table td:nth-child(1) {width:7%;}
+ #panel-teams .teams-table th:nth-child(2),#panel-teams .teams-table td:nth-child(2) {width:53%;}
+ #panel-teams .teams-table th:nth-child(3),#panel-teams .teams-table td:nth-child(3) {width:40%;}
+ #panel-teams .team-one-line {gap:2px;}
+ #panel-teams .team-one-line .team-label {font-size:clamp(9px,2.65vw,13px);letter-spacing:-.085em;}
+ #panel-teams .team-one-line .pref-badge {font-size:7px;padding:1px 2px;letter-spacing:-.08em;}
+ #panel-teams .team-note {font-size:clamp(9px,2.55vw,12px);line-height:1.35;}
+ #panel-teams .team-number strong {font-size:12px;}
 }
-@media (max-width:360px) {
- #panel-teams .teams-table td.team-one-line {font-size:clamp(9px,3.15vw,12px);letter-spacing:-.075em;}
- #panel-teams .team-one-line .pref-badge {font-size:7px;padding:1px;}
+@media(max-width:370px) {
+ #panel-teams .team-one-line .team-label {font-size:9px;letter-spacing:-.095em;}
+ #panel-teams .team-one-line .pref-badge {font-size:7px;padding:0 1px;}
+}
+
+/* Unified title row with LIVE badge, date and venue below */
+.header-title-row {display:flex;align-items:center;gap:9px;flex-wrap:nowrap;min-width:0;}
+.header-title-row .brand-title {white-space:nowrap;flex:0 1 auto;min-width:0;}
+.header-title-row .live-pill {white-space:nowrap;flex:0 0 auto;font-size:11px;}
+.topbar > div:first-child {min-width:0;}
+.brand-sub {margin-top:5px;}
+@media(max-width:700px) {
+ .header-title-row {gap:5px;}
+ .header-title-row .brand-title {font-size:clamp(12px,3.5vw,17px);letter-spacing:-.055em;}
+ .header-title-row .live-pill {font-size:9px;padding:2px 5px;gap:3px;}
+ .header-title-row .live-dot {width:6px;height:6px;}
+ .brand-sub {display:block;}
+ #site-meta {display:flex;flex-direction:column;gap:2px;}
 }

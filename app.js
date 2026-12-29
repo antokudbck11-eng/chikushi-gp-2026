@@ -14,7 +14,7 @@ const cfg = window.GP_CONFIG || {
 };
 
 const titleEl = document.getElementById("site-title");
-if (titleEl) titleEl.textContent = cfg.tournament.name;
+if (titleEl) titleEl.textContent = "筑紫グランプリ2026";
 const metaEl = document.getElementById("site-meta");
 if (metaEl) {
   const dateSpan = document.createElement("span");
