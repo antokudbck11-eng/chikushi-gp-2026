@@ -59,17 +59,7 @@ applyImageWithFallback(document.getElementById("intro-img"), introCandidates, ()
   if (introImg) introImg.style.display = "none";
 });
 
-// Intro
-const intro = document.getElementById("intro");
-const closeIntro = () => {
-  if (!intro) return;
-  intro.classList.add("out");
-  intro.style.display = "none";
-  setTimeout(() => intro.remove(), 600);
-};
-document.getElementById("skip-intro")?.addEventListener("click", closeIntro);
-intro?.addEventListener("click", (e) => { if (e.target === intro) closeIntro(); });
-setTimeout(closeIntro, 2000);
+  // Intro is managed by index.html to avoid competing timers.
 
 // チーム所属（県名）マップ＆県別メタリックバッジ
 const prefMap = new Map((cfg.teams || []).map((t) => [t.name, t.pref || ""]));

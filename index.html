@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>筑紫グランプリ2026</title>
+  <title>筑紫グランプリ2026 速報</title>
   <meta name="theme-color" content="#0f6b3a">
   <script>
     (function () {
@@ -15,22 +15,23 @@
       document.documentElement.setAttribute("data-theme", t);
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=20261229g">
+  <link rel="stylesheet" href="./style.css?v=20261229intro2">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="./config.js?v=20261229g"></script>
+  <script src="./config.js?v=20261229intro2"></script>
 </head>
 <body>
   <div id="intro" aria-hidden="true">
     <div class="intro-card">
       <img id="intro-img" alt="筑紫グランプリ2026">
       <div id="intro-snow" class="intro-snow" aria-hidden="true"></div>
-      <button type="button" id="skip-intro" class="skip-btn">SKIP ▸</button>
+      <button type="button" id="intro-music" class="intro-music-btn">♪ 音楽を再生</button>
+        <button type="button" id="skip-intro" class="skip-btn">SKIP ▸</button>
     </div>
   </div>
 
   <header class="topbar">
     <div>
-      <div id="site-title" class="brand-title">筑紫グランプリ2026</div>
+      <div id="site-title" class="brand-title">筑紫グランプリ2026 速報</div>
       <div class="brand-sub">
         <span class="live-pill"><span class="live-dot"></span>LIVE 速報中</span>
         <span id="site-meta"></span>
@@ -65,61 +66,87 @@
     <button class="tab" data-tab="admin" type="button"><span class="tab-icon">⚙</span><span class="tab-label">管理</span></button>
   </nav>
 
-  <script>
-    (function () {
-      var intro = document.getElementById("intro");
-      var snowHost = document.getElementById("intro-snow");
-      var skip = document.getElementById("skip-intro");
-      var startedExit = false;
-
-      function spawnSnowflakes() {
-        if (!snowHost || snowHost.dataset.spawned === "1") return;
-        snowHost.dataset.spawned = "1";
-        var count = 42;
-        for (var i = 0; i < count; i++) {
-          var flake = document.createElement("span");
-          flake.className = "snow-flake";
-          var isGlyph = (i % 3 === 0);
-          if (isGlyph) {
-            flake.textContent = "❄";
-            flake.style.fontSize = (9 + Math.random() * 8) + "px";
-          } else {
-            var size = 4 + Math.random() * 6;
+    <script>
+      (function () {
+        const intro = document.getElementById("intro");
+        const snowHost = document.getElementById("intro-snow");
+        const skip = document.getElementById("skip-intro");
+        const musicButton = document.getElementById("intro-music");
+        let exiting = false;
+        let audioContext = null;
+        let musicTimer = null;
+        let musicNodes = [];
+        let step = 0;
+        // Original, gentle winter-inspired notes; no copyrighted recording used.
+        const notes = [64,71,76,71,62,69,74,69,60,67,72,67,62,69,74,71];
+        function stopMusic() {
+          if (musicTimer) clearInterval(musicTimer);
+          musicTimer = null;
+          musicNodes.forEach(n => { try { n.stop(); } catch (_) {} });
+          musicNodes = [];
+          if (musicButton) musicButton.textContent = "♪ 音楽を再生";
+        }
+        function playNote(midi) {
+          if (!audioContext || audioContext.state !== "running") return;
+          const now = audioContext.currentTime;
+          const frequency = 440 * Math.pow(2, (midi - 69) / 12);
+          [1, 2, 3].forEach((harmonic, i) => {
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.type = "sine";
+            osc.frequency.value = frequency * harmonic;
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime([0.065, 0.018, 0.006][i], now + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.7);
+            osc.connect(gain).connect(audioContext.destination);
+            osc.start(now);
+            osc.stop(now + 1.75);
+            musicNodes.push(osc);
+            osc.onended = () => { musicNodes = musicNodes.filter(n => n !== osc); };
+          });
+        }
+        musicButton?.addEventListener("click", async () => {
+          if (musicTimer) { stopMusic(); return; }
+          const AudioClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioClass) { musicButton.textContent = "音楽非対応"; return; }
+          try {
+            audioContext ||= new AudioClass();
+            await audioContext.resume();
+            playNote(notes[step++ % notes.length]);
+            musicTimer = setInterval(() => playNote(notes[step++ % notes.length]), 360);
+            musicButton.textContent = "♪ 音楽を停止";
+          } catch (_) { musicButton.textContent = "音楽を再生できません"; }
+        });
+        function spawnSnowflakes() {
+          if (!snowHost) return;
+          for (let i = 0; i < 32; i++) {
+            const flake = document.createElement("span");
+            flake.className = "snow-flake";
+            flake.textContent = i % 3 === 0 ? "❄" : "";
+            const size = 4 + Math.random() * 7;
             flake.style.width = size + "px";
             flake.style.height = size + "px";
+            if (flake.textContent) flake.style.fontSize = (9 + Math.random() * 7) + "px";
+            flake.style.left = (Math.random() * 100) + "%";
+            flake.style.setProperty("--drift", ((Math.random() - 0.5) * 110) + "px");
+            flake.style.animationDuration = (5 + Math.random() * 5) + "s";
+            flake.style.animationDelay = (-Math.random() * 8) + "s";
+            snowHost.appendChild(flake);
           }
-          var left = Math.random() * 100;
-          var drift = (Math.random() - 0.5) * 160;
-          var delay = Math.random() * 0.3;
-          var duration = 0.85 + Math.random() * 0.65;
-          flake.style.left = left + "%";
-          flake.style.setProperty("--drift", drift + "px");
-          flake.style.animationDelay = delay + "s";
-          flake.style.animationDuration = duration + "s";
-          snowHost.appendChild(flake);
         }
-      }
-
-      function closeIntroWithSnow() {
-        if (startedExit || !intro) return;
-        startedExit = true;
+        function closeIntro() {
+          if (exiting || !intro) return;
+          exiting = true;
+          stopMusic();
+          intro.classList.add("out", "snow-exit");
+          setTimeout(() => intro.remove(), 2050);
+        }
         spawnSnowflakes();
-        intro.classList.add("out", "snow-exit");
-        setTimeout(function () {
-          if (intro && intro.parentNode) intro.remove();
-        }, 1250);
-      }
-
-      window.__closeIntroWithSnow = closeIntroWithSnow;
-      if (skip) skip.addEventListener("click", closeIntroWithSnow);
-      if (intro) {
-        intro.addEventListener("click", function (e) {
-          if (e.target === intro) closeIntroWithSnow();
-        });
-      }
-      setTimeout(closeIntroWithSnow, 5000);
-    })();
-  </script>
-  <script type="module" src="./app.js?v=20261229g"></script>
+        skip?.addEventListener("click", closeIntro);
+        intro?.addEventListener("click", e => { if (e.target === intro) closeIntro(); });
+        setTimeout(closeIntro, 5000);
+      })();
+    </script>
+  <script type="module" src="./app.js?v=20261229intro2"></script>
 </body>
 </html>
