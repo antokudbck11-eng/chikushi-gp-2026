@@ -757,7 +757,7 @@ function renderResults() {
   function renderTeams() {
     const el = document.getElementById("panel-teams");
     if (!el) return;
-    el.innerHTML = `<h2 class="section-heading">参加チーム一覧（全20チーム）</h2><div class="card team-list-card"><table class="teams-table"><thead><tr><th>No.</th><th>チーム名・所属県</th><th>備考</th></tr></thead><tbody>${PDF_TEAM_ORDER.map((item,i) => `<tr><td>${i+1}</td><td><div class="team-stack"><b>${item.name}</b>${prefBadge(item.name)}</div></td><td>${item.note}</td></tr>`).join("")}</tbody></table></div>`;
+    el.innerHTML = `<h2 class="section-heading">参加チーム一覧（全20チーム）</h2><div class="card team-list-card"><table class="teams-table"><thead><tr><th>No.・県</th><th>チーム名</th><th>備考</th></tr></thead><tbody>${PDF_TEAM_ORDER.map((item,i) => `<tr><td class="team-number"><strong>${i+1}</strong>${prefBadge(item.name)}</td><td class="team-one-line">${item.name}</td><td class="team-note">${item.note.replace(/（/g, "<br>（")}</td></tr>`).join("")}</tbody></table></div>`;
   }
   function renderRules() {
     const el = document.getElementById("panel-rules");
