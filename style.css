@@ -945,3 +945,17 @@ th.num, td.num { text-align: right; }
  #panel-teams .team-number .pref-badge { padding:1px 3px; font-size:9px; }
 }
 @media(max-width:350px) { #panel-teams .teams-table tr {grid-template-columns:51px minmax(0,1fr);} #panel-teams .teams-table td.team-one-line {font-size:10px;letter-spacing:-.09em;} }
+
+/* Prefecture badge to the right of team name */
+#panel-teams .team-one-line { display:flex; align-items:center; gap:4px; min-width:0; }
+#panel-teams .team-one-line .team-label { white-space:nowrap; min-width:0; flex:1 1 auto; }
+#panel-teams .team-one-line .pref-badge { flex:0 0 auto; font-size:9px; padding:1px 4px; letter-spacing:-.05em; }
+@media(max-width:700px) {
+ #panel-teams .teams-table tr { grid-template-columns:34px minmax(0,1fr); }
+ #panel-teams .teams-table td.team-one-line { gap:3px; font-size:clamp(9px,2.85vw,13px); letter-spacing:-.075em; }
+ #panel-teams .team-one-line .pref-badge { font-size:8px; padding:1px 3px; }
+}
+@media(max-width:350px) {
+ #panel-teams .teams-table tr { grid-template-columns:29px minmax(0,1fr); }
+ #panel-teams .teams-table td.team-one-line { font-size:9px; }
+}
