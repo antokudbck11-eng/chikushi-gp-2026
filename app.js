@@ -230,7 +230,7 @@ let teamFilter = "";
 let courtFilter = "";
 let adminUnlocked = false;
 
-const tabs = ["results", "rules", "schedule", "league1", "league2", "tournament", "game", "admin"];
+const tabs = ["results", "rules", "teams", "schedule", "league1", "league2", "tournament", "game", "admin"];
 function switchTab(tab) {
   document.querySelectorAll(".bottom-nav .tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   tabs.forEach((t) => document.getElementById(`panel-${t}`)?.classList.toggle("hidden", t !== tab));
@@ -601,16 +601,16 @@ function computeCourtTournamentRankings(court, isChallenge = false) {
   const r46 = getWinnerLoser(getM(46));
 
   return [
-    { label: isChallenge ? "第1位" : "優勝", tier: 1, team: r50.winner || "未確定" },
-    { label: isChallenge ? "第2位" : "準優勝", tier: 2, team: r50.loser || "未確定" },
-    { label: "第3位", tier: 3, team: r49.winner || "未確定" },
-    { label: "4位", tier: 0, team: r49.loser || "未確定" },
-    { label: "5位", tier: 0, team: r48.winner || "未確定" },
-    { label: "6位", tier: 0, team: r48.loser || "未確定" },
-    { label: "7位", tier: 0, team: r47.winner || "未確定" },
-    { label: "8位", tier: 0, team: r47.loser || "未確定" },
-    { label: "9位", tier: 0, team: r46.winner || "未確定" },
-    { label: "10位", tier: 0, team: r46.loser || "未確定" }
+    { label: isChallenge ? "第1位" : "優勝", tier: 1, team: r50.winner || "" },
+    { label: isChallenge ? "第2位" : "準優勝", tier: 2, team: r50.loser || "" },
+    { label: "第3位", tier: 3, team: r49.winner || "" },
+    { label: "4位", tier: 0, team: r49.loser || "" },
+    { label: "5位", tier: 0, team: r48.winner || "" },
+    { label: "6位", tier: 0, team: r48.loser || "" },
+    { label: "7位", tier: 0, team: r47.winner || "" },
+    { label: "8位", tier: 0, team: r47.loser || "" },
+    { label: "9位", tier: 0, team: r46.winner || "" },
+    { label: "10位", tier: 0, team: r46.loser || "" }
   ];
 }
 
@@ -647,7 +647,7 @@ function renderPodiumBlock(title, items) {
       <div class="podium-card ${medalCls}">
         <div class="podium-rank">${icon} ${it.label}</div>
         <div class="podium-team">${it.team}</div>
-        <div class="podium-pref">${prefBadge(it.team) || `<span class="muted">未定</span>`}</div>
+        <div class="podium-pref">${prefBadge(it.team) || `<span class="muted"></span>`}</div>
       </div>
     `;
   }).join("");
@@ -714,11 +714,11 @@ function renderTournamentBracket() {
             ${fin ? nodeHtml(fin, court) : ""}
             <div class="tb-champ">
               <div class="tb-champ-badge">🏆 優勝</div>
-              <div class="tb-champ-name">${champ || "未確定"}</div>
+              <div class="tb-champ-name">${champ || ""}</div>
             </div>
             <div class="tb-runner">
               <div class="tb-runner-badge">🥈 準優勝</div>
-              <div class="tb-runner-name">${runnerUp || "未確定"}</div>
+              <div class="tb-runner-name">${runnerUp || ""}</div>
             </div>
           </div>
         </div>
@@ -746,36 +746,76 @@ function renderResults() {
   el.innerHTML = `
     <h2 class="section-heading">大会結果・最終順位</h2>
     <div class="final-stack">
-      ${renderPodiumBlock("① 全20チーム 最終順位（優勝・準優勝・第3位／4位〜20位）", overall20)}
-      ${renderPodiumBlock("② グランプリトーナメント 最終順位（優勝・準優勝・第3位／4位〜10位）", gpRanks)}
-      ${renderPodiumBlock("③ チャレンジトーナメント 最終順位（第1位・第2位・第3位／4位〜10位）", chRanks)}
+      ${renderPodiumBlock("① 全20チーム 最終順位", overall20)}
+      ${renderPodiumBlock("② グランプリトーナメント 最終順位", gpRanks)}
+      ${renderPodiumBlock("③ チャレンジトーナメント 最終順位", chRanks)}
     </div>
   `;
 }
 
-function renderRules() {
-  const el = document.getElementById("panel-rules");
-  if (!el) return;
-  const scheduleRows = CEREMONY_SCHEDULE.map((ev) => {
-    const courts = (ev.courtA || ev.courtB)
-      ? `<br><span class="muted">A：${ev.courtA || "-"} ／ B：${ev.courtB || "-"}</span>`
-      : "";
-    return `<li><b>${ev.time}</b> ${ev.label}${courts}</li>`;
-  }).join("");
-
-  el.innerHTML = `
-    <div class="card">
-      <h2 class="section-heading">大会要項・スケジュール・座席割表</h2>
-      <p><b>主催：</b>${cfg.tournament.organizer}</p>
-      <p><b>日時・会場：</b>${cfg.tournament.dateText} ／ ${cfg.tournament.venue}</p>
-      <p><b>参加料・お弁当：</b>${cfg.tournament.feeNote} ／ ${cfg.tournament.lunchNote}</p>
-      <h3>開場・アップ・会議・大会スケジュール</h3>
-      <ul>${scheduleRows}</ul>
-      <img class="seating-img" src="./venue.jpg" alt="座席割表" onerror="this.style.display='none'">
-    </div>
-  `;
-}
-
+  const PDF_TEAM_ORDER = [{name:"RISING SUN",note:"筑紫グランプリ前回大会優勝"},{name:"高蔵パワードリーム",note:"夏福岡県大会・全国大会優勝（夏福岡県代表）"},{name:"オオハタブレイカーズ",note:"夏大分県大会優勝・全国大会第3位（夏大分県代表）"},{name:"大村BLAZE",note:"夏長崎県大会優勝（夏長崎県代表）"},{name:"勝山ドッジファイターズ",note:"夏山口県大会優勝（夏山口県代表）"},{name:"シュネル鍋島",note:"夏佐賀県大会優勝（夏佐賀県代表）"},{name:"飯倉シャイニングキッズ",note:"夏福岡県大会準優勝（夏福岡県代表）"},{name:"ADVANCE☆西大村",note:"夏長崎県大会準優勝"},{name:"富任ドッジボールクラブ",note:"夏山口県大会準優勝"},{name:"三股ファイターズ",note:"夏宮崎県大会準優勝"},{name:"八雲スターウォーカーズ",note:"夏島根県大会ベスト4"},{name:"ゴールデンファイターズ亀山南",note:"夏広島県大会ベスト8"},{name:"周船寺エンジェルス",note:"夏福岡県大会ベスト8"},{name:"高取ファイターズ",note:"夏福岡県大会ベスト16"},{name:"香住丘",note:"筑紫リーグ新人戦2026優勝"},{name:"添田フレンズ",note:"筑紫リーグ推薦"},{name:"あいあいモンキーズ",note:"筑紫リーグ"},{name:"リトルWink",note:"筑紫リーグ"},{name:"福津フェニックス",note:"筑紫リーグ"},{name:"安徳フェニックス",note:"夏福岡県大会ベスト16（筑紫リーグ）"}];
+  function renderTeams() {
+    const el = document.getElementById("panel-teams");
+    if (!el) return;
+    el.innerHTML = `<h2 class="section-heading">参加チーム一覧（全20チーム）</h2><div class="card team-list-card"><table class="teams-table"><thead><tr><th>No.</th><th>チーム名・所属県</th><th>備考</th></tr></thead><tbody>${PDF_TEAM_ORDER.map((item,i) => `<tr><td>${i+1}</td><td><div class="team-stack"><b>${item.name}</b>${prefBadge(item.name)}</div></td><td>${item.note}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+  function renderRules() {
+    const el = document.getElementById("panel-rules");
+    if (!el) return;
+    const schedule = [
+      ["08:00","開場・受付"],["08:20","ボールアップ（福岡県内チーム）"],
+      ["08:30","ボールアップ（福岡県外チーム）"],["08:40","監督会議"],
+      ["08:45","開会式"],["09:00","試合開始"],["12:00","昼食・1次リーグ結果"],
+      ["12:50","2次リーグ開始"],["15:05","休憩・トーナメント確認"],
+      ["15:15","トーナメント開始"],["17:30","閉会式"],["18:00","大会終了予定"]
+    ];
+    const method = [
+      "全20チームを5チームずつ4リーグに分け、総当たりの1次リーグ戦を行います。",
+      "1次リーグの同順位チーム4チームずつで、1位から5位までの5つの2次リーグを行います。",
+      "2次リーグの上位10チーム（1位リーグ4、2位リーグ3、3位リーグ2、4位リーグ1）はグランプリトーナメントへ進出します。",
+      "その他の10チームはチャレンジトーナメントへ進出します。",
+      "リーグ戦の勝ち点が同じ場合は、内野数→勝ち数→相手内野数の順で順位を決めます。",
+      "トーナメント終了後、全チームで閉会式を行います。"
+    ];
+    const competition = [
+      "日本ドッジボール協会公式ルールを基本とし、大会特別ルールを一部採用します。",
+      "山なりのパスを2回続ける、ボールを取りに行かないなどの遅延行為やスロープレーには厳しく対応します。",
+      "故意のヘッドアタックは禁止し、審判が故意と判断した場合はイリーガルを適用します。",
+      "審判へのアピールやクレームにはカードを適用します。1日を通して1回のみ、試合中に協議できるグリーンカード1枚を適用します。",
+      "試合球はミカサ製の公認球です。全試合5分ランニングタイム制・1セットマッチです。",
+      "対戦組合せは主催者が事前に決定します。12人制で、状況により12人未満を認める場合があります。登録は15名以内です。"
+    ];
+    const cautions = [
+      "アリーナを含む2階以上では、応援の保護者も体育館シューズを使用してください。",
+      "体育館外でボールを使ったアップは禁止です。試合後のミーティングは所定の場所で行ってください。",
+      "各チームは成人の引率が必須です。試合中は成人の監督・コーチ・マネージャー1～3名がベンチに入ってください。",
+      "お手洗いでは持参したタオル・ハンカチを使用してください。",
+      "負傷時は会場で応急処置を行いますが、主催者・運営関係者は責任を負いかねます。",
+      "ゼッケン（ユニフォーム）とプラカードを忘れずに持参してください。",
+      "ゴミは各チームで持ち帰ってください。会場のコンセントは使用できません。",
+      "喫煙は体育館外の指定場所のみです。天候等により大会が中止・変更される場合があります。",
+      "他チームの写真や映像を許可なくSNS・YouTube等に投稿しないでください。",
+      "選手名簿・参加費・プラカードを当日受付に持参してください。",
+      "お弁当の斡旋はありません。各チームで手配してください。"
+    ];
+    const list = arr => `<ol class="rules-list">${arr.map(x=>`<li>${x}</li>`).join("")}</ol>`;
+    el.innerHTML = `
+      <h2 class="section-heading">大会案内</h2>
+      <div class="rules-stack">
+        <section class="card rules-section"><h3>1　大会要項</h3>
+          <dl class="rules-facts"><dt>主催</dt><dd>筑紫リーグ<br><small>あいあいモンキーズ・安徳DBCK・福津フェニックス・リトルWink</small></dd>
+          <dt>日時</dt><dd>2027年1月16日（土）</dd>
+          <dt>会場</dt><dd>太宰府市総合体育館（とびうめアリーナ）<br>太宰府市大字向佐野21番地2<br>092-408-1354</dd>
+          <dt>参加料</dt><dd>1チーム10,000円（当日受付）</dd></dl>
+          <h4>会場図・駐車場案内</h4><img class="rules-image" src="./parkingarea.jpg" alt="駐車場・バス入口の案内図">
+          <p class="rules-note">駐車は各チーム7台以内を目安に乗り合わせにご協力ください。自家用車は北側入口、バスは東側入口です。バス利用チームは事前に事務局へご連絡ください。</p>
+        </section>
+        <section class="card rules-section"><h3>2　座席表</h3><img class="rules-image" src="./venue.jpg" alt="座席割表" onerror="this.onerror=null;this.src='./img/seating.png';"></section>
+        <section class="card rules-section"><h3>3　大会スケジュール</h3><div class="schedule-list">${schedule.map(([time,label])=>`<div class="schedule-item"><strong>${time}</strong><span>${label}</span></div>`).join("")}</div></section>
+        <section class="card rules-section"><h3>4　大会方法</h3><h4>大会方法</h4>${list(method)}<h4>競技方法</h4>${list(competition)}</section>
+        <section class="card rules-section"><h3>5　注意事項</h3>${list(cautions)}</section>
+      </div>`;
+  }
 function renderAdmin() {
   const el = document.getElementById("panel-admin");
   if (!el) return;
@@ -827,6 +867,7 @@ function renderAll() {
   renderTournamentBracket();
   renderResults();
   renderRules();
+  renderTeams();
   renderAdmin();
 }
 

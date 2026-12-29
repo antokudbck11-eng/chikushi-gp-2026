@@ -902,3 +902,37 @@ th.num, td.num { text-align: right; }
 .intro-music-btn { position: fixed; z-index: 95; left: auto; right: 12px;
   top: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   transform: none; padding: 9px 14px; font-size: 12px; }
+
+/* Tabs and information sections */
+.bottom-nav { grid-template-columns: repeat(9,minmax(0,1fr)); }
+.bottom-nav .tab-label { font-size: clamp(8px,1.7vw,10px); letter-spacing:-.04em; }
+@media(max-width:760px) {
+  .court-headers,.match-pair { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:5px; }
+  .match-card { padding:6px 4px; min-width:0; }
+  .match-card .team-left { font-size:10px; gap:2px; }
+  .match-card .score-num { min-width:16px; font-size:12px; }
+  .match-card .chip-row { flex-wrap:wrap; gap:3px; font-size:9px; }
+  .match-card .pref-badge { font-size:8px; }
+  .court-banner { padding:7px 2px; }
+}
+.rules-stack { display:grid;gap:16px; }
+.rules-section { padding:18px; }
+.rules-section h3 { margin:0 0 16px; padding-bottom:9px; border-bottom:2px solid var(--gold);font-size:18px; }
+.rules-section h4 { margin:18px 0 9px; color:var(--text); }
+.rules-facts { display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px 14px;line-height:1.7; }
+.rules-facts dt { font-weight:800;color:var(--gold); }
+:root[data-theme="light"] .rules-facts dt {color:#991b1b;}
+.rules-facts dd {margin:0;overflow-wrap:anywhere;}
+.rules-image {display:block;width:100%;max-height:650px;object-fit:contain;border-radius:10px;background:#fff;}
+.rules-note {line-height:1.75;font-size:13px;}
+.schedule-list {display:grid;gap:6px;}
+.schedule-item {display:grid;grid-template-columns:64px 1fr;gap:12px;padding:10px;border-radius:8px;background:var(--card-2);}
+.schedule-item strong {color:var(--gold);}
+.rules-list {padding-left:1.5em;line-height:1.8;}
+.rules-list li {margin-bottom:9px;}
+.teams-table {table-layout:auto;}
+.teams-table th,.teams-table td {padding:9px 6px;vertical-align:middle;overflow-wrap:anywhere;}
+.teams-table th:first-child,.teams-table td:first-child {width:35px;text-align:center;}
+.teams-table th:nth-child(2) {width:40%;}
+.teams-table td {font-size:12px;}
+@media(max-width:480px) {.teams-table td {font-size:10px;} .teams-table th:nth-child(2){width:44%;}.rules-section{padding:12px;}}
