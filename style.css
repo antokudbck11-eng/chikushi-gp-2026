@@ -959,3 +959,28 @@ th.num, td.num { text-align: right; }
  #panel-teams .teams-table tr { grid-template-columns:29px minmax(0,1fr); }
  #panel-teams .teams-table td.team-one-line { font-size:9px; }
 }
+
+/* Date above venue on narrow screens */
+#site-meta .meta-date::after { content: "｜ "; }
+@media (max-width: 700px) {
+  .brand-sub { align-items:flex-start; }
+  #site-meta { display:flex; flex-direction:column; gap:3px; flex:1 1 190px; min-width:0; line-height:1.4; }
+  #site-meta .meta-date, #site-meta .meta-venue { display:block; overflow-wrap:anywhere; }
+  #site-meta .meta-date::after { content:none; }
+}
+
+/* Team name and prefecture badge: adjacent, readable, no page overflow */
+#panel-teams .team-one-line { display:flex; align-items:center; justify-content:flex-start; gap:5px; min-width:0; }
+#panel-teams .team-one-line .team-label { flex:0 1 auto; width:auto; min-width:0; white-space:nowrap; font-weight:800; }
+#panel-teams .team-one-line .pref-badge { flex:0 0 auto; margin:0; white-space:nowrap; }
+@media (max-width:700px) {
+ #panel-teams .team-list-card {padding:5px;}
+ #panel-teams .teams-table tr {grid-template-columns:25px minmax(0,1fr);}
+ #panel-teams .teams-table td.team-number {padding:7px 1px;}
+ #panel-teams .teams-table td.team-one-line {padding:9px 1px 2px;gap:3px;font-size:clamp(10px,3.45vw,15px);letter-spacing:-.065em;}
+ #panel-teams .team-one-line .pref-badge {font-size:8px;padding:1px 2px;letter-spacing:-.07em;}
+}
+@media (max-width:360px) {
+ #panel-teams .teams-table td.team-one-line {font-size:clamp(9px,3.15vw,12px);letter-spacing:-.075em;}
+ #panel-teams .team-one-line .pref-badge {font-size:7px;padding:1px;}
+}

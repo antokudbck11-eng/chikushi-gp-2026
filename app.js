@@ -16,7 +16,15 @@ const cfg = window.GP_CONFIG || {
 const titleEl = document.getElementById("site-title");
 if (titleEl) titleEl.textContent = cfg.tournament.name;
 const metaEl = document.getElementById("site-meta");
-if (metaEl) metaEl.textContent = `${cfg.tournament.dateText}｜ ${cfg.tournament.venue}`;
+if (metaEl) {
+  const dateSpan = document.createElement("span");
+  dateSpan.className = "meta-date";
+  dateSpan.textContent = cfg.tournament.dateText;
+  const venueSpan = document.createElement("span");
+  venueSpan.className = "meta-venue";
+  venueSpan.textContent = cfg.tournament.venue;
+  metaEl.replaceChildren(dateSpan, venueSpan);
+}
 
 // Theme
 document.getElementById("theme-toggle")?.addEventListener("click", () => {
