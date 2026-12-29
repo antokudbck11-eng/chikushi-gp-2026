@@ -15,9 +15,9 @@
       document.documentElement.setAttribute("data-theme", t);
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=20261229intro2">
+  <link rel="stylesheet" href="./style.css?v=20261229intro3">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="./config.js?v=20261229intro2"></script>
+  <script src="./config.js?v=20261229intro3"></script>
 </head>
 <body>
   <div id="intro" aria-hidden="true">
@@ -77,6 +77,7 @@
         let musicTimer = null;
         let musicNodes = [];
         let step = 0;
+        let userStopped = false;
         // Original, gentle winter-inspired notes; no copyrighted recording used.
         const notes = [64,71,76,71,62,69,74,69,60,67,72,67,62,69,74,71];
         function stopMusic() {
@@ -105,18 +106,30 @@
             osc.onended = () => { musicNodes = musicNodes.filter(n => n !== osc); };
           });
         }
-        musicButton?.addEventListener("click", async () => {
-          if (musicTimer) { stopMusic(); return; }
+        async function startMusic() {
+          if (musicTimer || userStopped) return;
           const AudioClass = window.AudioContext || window.webkitAudioContext;
-          if (!AudioClass) { musicButton.textContent = "音楽非対応"; return; }
+          if (!AudioClass) { if (musicButton) musicButton.textContent = "音楽非対応"; return; }
           try {
             audioContext ||= new AudioClass();
             await audioContext.resume();
+            if (audioContext.state !== "running" || userStopped) return;
             playNote(notes[step++ % notes.length]);
             musicTimer = setInterval(() => playNote(notes[step++ % notes.length]), 360);
-            musicButton.textContent = "♪ 音楽を停止";
-          } catch (_) { musicButton.textContent = "音楽を再生できません"; }
+            if (musicButton) musicButton.textContent = "♪ 音楽を停止";
+          } catch (_) { /* User gesture may be required. */ }
+        }
+        musicButton?.addEventListener("click", () => {
+          if (musicTimer) { userStopped = true; stopMusic(); }
+          else { userStopped = false; startMusic(); }
         });
+        // Keep the music control visible after the opening overlay is removed.
+        if (musicButton) document.body.appendChild(musicButton);
+        // Autoplay when allowed; otherwise start at the first user interaction.
+        startMusic();
+        const retryOnGesture = () => { if (!userStopped && !musicTimer) startMusic(); };
+        document.addEventListener("pointerdown", retryOnGesture, { passive: true });
+        document.addEventListener("keydown", retryOnGesture);
         function spawnSnowflakes() {
           if (!snowHost) return;
           for (let i = 0; i < 32; i++) {
@@ -137,7 +150,6 @@
         function closeIntro() {
           if (exiting || !intro) return;
           exiting = true;
-          stopMusic();
           intro.classList.add("out", "snow-exit");
           setTimeout(() => intro.remove(), 2050);
         }
@@ -147,6 +159,6 @@
         setTimeout(closeIntro, 5000);
       })();
     </script>
-  <script type="module" src="./app.js?v=20261229intro2"></script>
+  <script type="module" src="./app.js?v=20261229intro3"></script>
 </body>
 </html>

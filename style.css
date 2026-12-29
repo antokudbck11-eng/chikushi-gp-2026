@@ -897,3 +897,8 @@ th.num, td.num { text-align: right; }
 }
 .intro-music-btn:focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .snow-flake { animation: none; display: none; } }
+
+/* Persistent music button, visible after opening */
+.intro-music-btn { position: fixed; z-index: 95; left: auto; right: 12px;
+  top: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  transform: none; padding: 9px 14px; font-size: 12px; }
