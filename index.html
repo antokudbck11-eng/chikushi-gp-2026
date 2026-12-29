@@ -15,9 +15,9 @@
       document.documentElement.setAttribute("data-theme", t);
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=20261229mobile2">
+  <link rel="stylesheet" href="./style.css?v=20261229mobile3">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="./config.js?v=20261229mobile2"></script>
+  <script src="./config.js?v=20261229mobile3"></script>
 </head>
 <body>
   <div id="intro" aria-hidden="true">
@@ -72,6 +72,7 @@
         const intro = document.getElementById("intro");
         const snowHost = document.getElementById("intro-snow");
         const skip = document.getElementById("skip-intro");
+        let exiting = false;
         function spawnSnowflakes() {
           if (!snowHost) return;
           for (let i = 0; i < 32; i++) {
@@ -101,6 +102,6 @@
         setTimeout(closeIntro, 5000);
       })();
     </script>
-  <script type="module" src="./app.js?v=20261229mobile2"></script>
+  <script type="module" src="./app.js?v=20261229mobile3"></script>
 </body>
 </html>
