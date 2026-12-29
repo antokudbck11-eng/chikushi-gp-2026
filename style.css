@@ -932,39 +932,6 @@ th.num, td.num { text-align: right; }
 }
 
 
-/* Participant list: stable 3-column table on desktop and mobile */
-#panel-teams .team-list-card {padding:10px;overflow:hidden;max-width:100%;}
-#panel-teams .teams-table {width:100%;table-layout:fixed;border-collapse:collapse;}
-#panel-teams .teams-table th,#panel-teams .teams-table td {box-sizing:border-box;padding:10px 7px;vertical-align:middle;line-height:1.45;}
-#panel-teams .teams-table th:nth-child(1),#panel-teams .teams-table td:nth-child(1) {width:7%;text-align:center;}
-#panel-teams .teams-table th:nth-child(2),#panel-teams .teams-table td:nth-child(2) {width:47%;}
-#panel-teams .teams-table th:nth-child(3),#panel-teams .teams-table td:nth-child(3) {width:46%;}
-#panel-teams .team-one-line {display:flex;align-items:center;justify-content:flex-start;gap:5px;min-width:0;white-space:normal;}
-#panel-teams .team-one-line .team-label {font-weight:800;font-size:15px;white-space:nowrap;min-width:0;flex:0 1 auto;letter-spacing:-.04em;}
-#panel-teams .team-one-line .pref-badge {flex:0 0 auto;white-space:nowrap;font-size:10px;padding:2px 4px;}
-#panel-teams .team-note {font-size:13px;overflow-wrap:anywhere;}
-#panel-teams .team-number strong {font-size:16px;}
-@media(max-width:700px) {
- #panel-teams .team-list-card {padding:3px;}
- #panel-teams .teams-table,#panel-teams .teams-table tbody {display:table;width:100%;}
- #panel-teams .teams-table thead {display:table-header-group;}
- #panel-teams .teams-table tr {display:table-row;width:auto;}
- #panel-teams .teams-table td {display:table-cell;border-bottom:1px solid var(--border);}
- #panel-teams .teams-table th,#panel-teams .teams-table td {padding:8px 2px;}
- #panel-teams .teams-table th:nth-child(1),#panel-teams .teams-table td:nth-child(1) {width:7%;}
- #panel-teams .teams-table th:nth-child(2),#panel-teams .teams-table td:nth-child(2) {width:53%;}
- #panel-teams .teams-table th:nth-child(3),#panel-teams .teams-table td:nth-child(3) {width:40%;}
- #panel-teams .team-one-line {gap:2px;}
- #panel-teams .team-one-line .team-label {font-size:clamp(9px,2.65vw,13px);letter-spacing:-.085em;}
- #panel-teams .team-one-line .pref-badge {font-size:7px;padding:1px 2px;letter-spacing:-.08em;}
- #panel-teams .team-note {font-size:clamp(9px,2.55vw,12px);line-height:1.35;}
- #panel-teams .team-number strong {font-size:12px;}
-}
-@media(max-width:370px) {
- #panel-teams .team-one-line .team-label {font-size:9px;letter-spacing:-.095em;}
- #panel-teams .team-one-line .pref-badge {font-size:7px;padding:0 1px;}
-}
-
 /* Unified title row with LIVE badge, date and venue below */
 .header-title-row {display:flex;align-items:center;gap:9px;flex-wrap:nowrap;min-width:0;}
 .header-title-row .brand-title {white-space:nowrap;flex:0 1 auto;min-width:0;}
@@ -978,4 +945,27 @@ th.num, td.num { text-align: right; }
  .header-title-row .live-dot {width:6px;height:6px;}
  .brand-sub {display:block;}
  #site-meta {display:flex;flex-direction:column;gap:2px;}
+}
+
+/* Participant rows use a single grid in every orientation, avoiding table/flex conflicts. */
+#panel-teams .team-list-card {width:100%;max-width:100%;padding:8px;overflow:hidden;}
+#panel-teams .teams-table {display:block;width:100%;table-layout:auto;border-collapse:collapse;}
+#panel-teams .teams-table thead,#panel-teams .teams-table tbody {display:block;width:100%;}
+#panel-teams .teams-table tr {display:grid;width:100%;grid-template-columns:6% minmax(0,54%) minmax(0,40%);align-items:center;border-bottom:1px solid var(--border);}
+#panel-teams .teams-table th,#panel-teams .teams-table td {display:block;box-sizing:border-box;min-width:0;width:auto!important;padding:12px 6px;line-height:1.4;border:0;vertical-align:middle;}
+#panel-teams .teams-table th:first-child,#panel-teams .team-number {text-align:center;}
+#panel-teams .team-number strong {display:block;font-size:17px;margin:0;}
+#panel-teams .team-one-line {display:flex!important;align-items:center;justify-content:flex-start;gap:5px;min-width:0;white-space:nowrap;overflow:hidden;}
+#panel-teams .team-one-line .team-label {display:inline-block;flex:0 1 auto;min-width:0;white-space:nowrap;font-weight:800;font-size:16px;letter-spacing:-.035em;line-height:1.5;}
+#panel-teams .team-one-line .pref-badge {display:inline-flex;position:static;flex:0 0 auto;white-space:nowrap;font-size:10px;padding:1px 4px;letter-spacing:0;margin:0;transform:none;}
+#panel-teams .team-note {overflow-wrap:anywhere;font-size:13px;line-height:1.55;}
+@media(max-width:700px) {
+ #panel-teams .team-list-card {padding:3px;}
+ #panel-teams .teams-table tr {grid-template-columns:7% minmax(0,54%) minmax(0,39%);}
+ #panel-teams .teams-table th,#panel-teams .teams-table td {padding:10px 3px;}
+ #panel-teams .team-number strong {font-size:12px;}
+ #panel-teams .team-one-line {gap:3px;}
+ #panel-teams .team-one-line .team-label {font-size:clamp(10px,3.15vw,14px);letter-spacing:-.055em;}
+ #panel-teams .team-one-line .pref-badge {font-size:8px;padding:1px 2px;}
+ #panel-teams .team-note {font-size:clamp(9px,2.65vw,12px);line-height:1.4;}
 }

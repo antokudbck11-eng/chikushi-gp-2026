@@ -762,10 +762,35 @@ function renderResults() {
 }
 
   const PDF_TEAM_ORDER = [{name:"RISING SUN",note:"筑紫グランプリ前回大会優勝"},{name:"高蔵パワードリーム",note:"夏福岡県大会・全国大会優勝（夏福岡県代表）"},{name:"オオハタブレイカーズ",note:"夏大分県大会優勝・全国大会第3位（夏大分県代表）"},{name:"大村BLAZE",note:"夏長崎県大会優勝（夏長崎県代表）"},{name:"勝山ドッジファイターズ",note:"夏山口県大会優勝（夏山口県代表）"},{name:"シュネル鍋島",note:"夏佐賀県大会優勝（夏佐賀県代表）"},{name:"飯倉シャイニングキッズ",note:"夏福岡県大会準優勝（夏福岡県代表）"},{name:"ADVANCE☆西大村",note:"夏長崎県大会準優勝"},{name:"富任ドッジボールクラブ",note:"夏山口県大会準優勝"},{name:"三股ファイターズ",note:"夏宮崎県大会準優勝"},{name:"八雲スターウォーカーズ",note:"夏島根県大会ベスト4"},{name:"ゴールデンファイターズ亀山南",note:"夏広島県大会ベスト8"},{name:"周船寺エンジェルス",note:"夏福岡県大会ベスト8"},{name:"高取ファイターズ",note:"夏福岡県大会ベスト16"},{name:"香住丘",note:"筑紫リーグ新人戦2026優勝"},{name:"添田フレンズ",note:"筑紫リーグ推薦"},{name:"あいあいモンキーズ",note:"筑紫リーグ"},{name:"リトルWink",note:"筑紫リーグ"},{name:"福津フェニックス",note:"筑紫リーグ"},{name:"安徳フェニックス",note:"夏福岡県大会ベスト16（筑紫リーグ）"}];
+  function fitTeamNames() {
+    const table = document.querySelector("#panel-teams .teams-table");
+    if (!table) return;
+    table.querySelectorAll(".team-one-line").forEach(cell => {
+      const label = cell.querySelector(".team-label");
+      const badge = cell.querySelector(".pref-badge");
+      if (!label || !badge) return;
+      label.style.fontSize = "";
+      const styles = getComputedStyle(label);
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const size = parseFloat(styles.fontSize) || 14;
+      const font = `${styles.fontWeight} ${size}px ${styles.fontFamily}`;
+      ctx.font = font;
+      const spacing = parseFloat(styles.letterSpacing) || 0;
+      const width = ctx.measureText(label.textContent).width + spacing * label.textContent.length;
+      const available = cell.clientWidth - parseFloat(getComputedStyle(cell).paddingLeft) - parseFloat(getComputedStyle(cell).paddingRight) - badge.getBoundingClientRect().width - 7;
+      if (available > 0 && width > available) {
+        label.style.fontSize = Math.max(7, size * available / width * 0.97).toFixed(2) + "px";
+      }
+    });
+  }
+  window.addEventListener("resize", () => requestAnimationFrame(fitTeamNames));
   function renderTeams() {
     const el = document.getElementById("panel-teams");
     if (!el) return;
     el.innerHTML = `<h2 class="section-heading">参加チーム一覧（全20チーム）</h2><div class="card team-list-card"><table class="teams-table"><thead><tr><th>No.・県</th><th>チーム名</th><th>備考</th></tr></thead><tbody>${PDF_TEAM_ORDER.map((item,i) => `<tr><td class="team-number"><strong>${i+1}</strong></td><td class="team-one-line"><span class="team-label">${item.name}</span>${prefBadge(item.name)}</td><td class="team-note">${item.note.replace(/（/g, "<br>（")}</td></tr>`).join("")}</tbody></table></div>`;
+    requestAnimationFrame(fitTeamNames);
   }
   function renderRules() {
     const el = document.getElementById("panel-rules");
