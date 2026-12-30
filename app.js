@@ -472,28 +472,26 @@ function fitMatchNames() {
   if (!ctx) return;
   document.querySelectorAll(".match-card .match-team-name").forEach(el => {
     const row = el.closest(".team-left");
-    if (!row || !row.getClientRects().length || row.clientWidth < 30) return;
-    el.style.zoom = "";
-    el.style.transform = "";
+    const text = el.querySelector(".match-team-text");
+    if (!row || !text || !row.getClientRects().length || row.clientWidth < 30) return;
+    text.style.transform = "";
+    text.style.width = "";
     el.style.width = "";
     el.style.flex = "";
-    el.style.fontSize = "";
-    el.style.letterSpacing = "";
     const siblings = [...row.children].filter(x => x !== el);
     const gap = parseFloat(getComputedStyle(row).columnGap) || 2;
-    const available = Math.max(12, row.clientWidth - siblings.reduce((sum, x) => sum + x.getBoundingClientRect().width, 0) - gap * siblings.length - 2);
-    const cs = getComputedStyle(row);
-    const fontSize = parseFloat(cs.fontSize) || 11;
-    ctx.font = `${cs.fontWeight} ${fontSize}px ${cs.fontFamily}`;
-    const measured = Math.max(1, ctx.measureText(el.textContent || "").width);
-    // Reserve the exact layout width, then compress only the glyphs horizontally.
-    const scale = Math.min(1, available / measured);
-    el.style.fontSize = fontSize + "px";
-    el.style.flex = `0 0 ${Math.min(measured, available)}px`;
-    el.style.width = Math.min(measured, available) + "px";
-    el.style.transformOrigin = "left center";
-    el.style.transform = `scaleX(${scale})`;
-    // Transform does not change layout width, so the score and badges keep their slots.
+    const badgesWidth = siblings.reduce((sum, x) => sum + x.getBoundingClientRect().width, 0);
+    const available = Math.max(8, row.clientWidth - badgesWidth - gap * siblings.length - 2);
+    const cs = getComputedStyle(text);
+    const size = parseFloat(cs.fontSize) || 11;
+    ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+    const measured = Math.max(1, ctx.measureText(text.textContent || "").width + 2);
+    const width = Math.min(measured, available);
+    el.style.flex = `0 0 ${width}px`;
+    el.style.width = width + "px";
+    text.style.width = measured + "px";
+    text.style.transformOrigin = "left center";
+    text.style.transform = `scaleX(${Math.min(1,width/measured)})`;
   });
 }
 let fitScheduled = false;
@@ -520,11 +518,11 @@ function cardHtml(m, cls) {
         <span class="match-status status-${displayStatus.cls}">${displayStatus.text}</span>
       </div>
       <div class="team-line">
-        <div class="team-left"><span class="match-team-name">${m.team_a}</span>${prefBadge(m.team_a)}${aWin ? `<span class="win-badge" aria-label="勝利">Win</span>` : ""}</div>
+        <div class="team-left"><span class="match-team-name"><span class="match-team-text">${m.team_a}</span></span>${prefBadge(m.team_a)}${aWin ? `<span class="win-badge" aria-label="勝利">Win</span>` : ""}</div>
         <span class="score-num ${aWin ? "win" : ""}">${m.score_a ?? "-"}</span>
       </div>
       <div class="team-line">
-        <div class="team-left"><span class="match-team-name">${m.team_b}</span>${prefBadge(m.team_b)}${bWin ? `<span class="win-badge" aria-label="勝利">Win</span>` : ""}</div>
+        <div class="team-left"><span class="match-team-name"><span class="match-team-text">${m.team_b}</span></span>${prefBadge(m.team_b)}${bWin ? `<span class="win-badge" aria-label="勝利">Win</span>` : ""}</div>
         <span class="score-num ${bWin ? "win" : ""}">${m.score_b ?? "-"}</span>
       </div>
     </div>
