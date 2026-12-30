@@ -445,23 +445,59 @@ function renderLeagueTablesSection(targetId, stageKey) {
   }
 }
 
+function visibleMatchStatus(m) {
+  if (m.status === "done") return { text: "終了", cls: "done" };
+  if (m.status === "live") return { text: "Live", cls: "live" };
+  // Automatically show the earliest uncompleted match in each court as Live
+  // once the previous match in that court has ended.
+  const courtMatches = matches.filter(x => x.court === m.court && x.match_no != null)
+    .sort((x,y) => x.match_no - y.match_no);
+  const idx = courtMatches.findIndex(x => x.id === m.id);
+  const previous = idx > 0 ? courtMatches[idx - 1] : null;
+  const next = idx >= 0 && m.status === "scheduled" && previous && previous.status === "done" &&
+    !courtMatches.slice(0,idx).some(x => x.status !== "done");
+  return next ? { text: "Live", cls: "live" } : { text: "予定", cls: "scheduled" };
+}
+function fitMatchNames() {
+  document.querySelectorAll(".match-card .match-team-name").forEach(el => {
+    el.style.fontSize = ""; el.style.letterSpacing = ""; el.style.transform = "";
+    el.style.width = "";
+    const max = el.parentElement.clientWidth - Array.from(el.parentElement.children)
+      .filter(x => x !== el).reduce((sum,x) => sum + x.getBoundingClientRect().width,0) - 12;
+    if (max <= 0) return;
+    const base = parseFloat(getComputedStyle(el).fontSize) || 13;
+    el.style.flex = "0 1 auto";
+    for (let size = base; size >= 9 && el.scrollWidth > max; size -= .5) {
+      el.style.fontSize = size + "px";
+      el.style.letterSpacing = "-.065em";
+    }
+    if (el.scrollWidth > max) {
+      const ratio = Math.max(.55, max / el.scrollWidth);
+      el.style.transformOrigin = "left center";
+      el.style.transform = `scaleX(${ratio})`;
+      el.style.width = (max / ratio) + "px";
+      el.style.marginRight = -(max / ratio - max) + "px";
+    }
+  });
+}
 function cardHtml(m, cls) {
   const done = m.status === "done" && m.score_a != null && m.score_b != null;
   const aWin = done && m.score_a > m.score_b;
   const bWin = done && m.score_b > m.score_a;
+  const displayStatus = visibleMatchStatus(m);
   return `
     <div class="match-card ${cls}">
       <div class="chip-row">
         <span class="stage-chip">${m.group_name}</span>
         <span>${m.court}コート 第${m.match_no}試合</span>
-        <span class="muted">${m.status}</span>
+        <span class="match-status status-${displayStatus.cls}">${displayStatus.text}</span>
       </div>
       <div class="team-line">
-        <div class="team-left"><span>${m.team_a}</span>${prefBadge(m.team_a)}${aWin ? `<span class="win-badge">WIN</span>` : ""}</div>
+        <div class="team-left"><span class="match-team-name">${m.team_a}</span>${prefBadge(m.team_a)}${aWin ? `<span class="win-badge" aria-label="勝利">W</span>` : ""}</div>
         <span class="score-num ${aWin ? "win" : ""}">${m.score_a ?? "-"}</span>
       </div>
       <div class="team-line">
-        <div class="team-left"><span>${m.team_b}</span>${prefBadge(m.team_b)}${bWin ? `<span class="win-badge">WIN</span>` : ""}</div>
+        <div class="team-left"><span class="match-team-name">${m.team_b}</span>${prefBadge(m.team_b)}${bWin ? `<span class="win-badge" aria-label="勝利">W</span>` : ""}</div>
         <span class="score-num ${bWin ? "win" : ""}">${m.score_b ?? "-"}</span>
       </div>
     </div>
@@ -902,6 +938,7 @@ function renderAll() {
   renderRules();
   renderTeams();
   renderAdmin();
+  requestAnimationFrame(fitMatchNames);
 }
 
 async function load() {
