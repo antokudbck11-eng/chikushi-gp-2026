@@ -250,6 +250,7 @@ const tabs = ["results", "rules", "teams", "schedule", "league1", "league2", "to
 function switchTab(tab) {
   document.querySelectorAll(".bottom-nav .tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   tabs.forEach((t) => document.getElementById(`panel-${t}`)?.classList.toggle("hidden", t !== tab));
+  scheduleMatchNameFit();
 }
 document.querySelectorAll(".bottom-nav .tab").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
@@ -472,27 +473,37 @@ function fitMatchNames() {
   document.querySelectorAll(".match-card .match-team-name").forEach(el => {
     const row = el.closest(".team-left");
     if (!row) return;
-    el.style.cssText = "";
+    // Never measure hidden tabs: their width is zero and causes tiny text.
+    if (!row.getClientRects().length || row.clientWidth < 35) return;
+    el.style.zoom = "";
+    el.style.fontSize = "";
+    el.style.letterSpacing = "";
     const others = [...row.children].filter(x => x !== el);
     const gap = parseFloat(getComputedStyle(row).gap) || 2;
-    const available = Math.max(10, row.clientWidth - others.reduce((s,x)=>s+x.getBoundingClientRect().width,0) - gap * others.length - 2);
+    const available = row.clientWidth - others.reduce((s,x)=>s+x.getBoundingClientRect().width,0) - gap * others.length - 2;
+    if (available < 25) return;
     const cs = getComputedStyle(row);
     let size = parseFloat(cs.fontSize) || 13;
-    const measure = () => { ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`; return ctx.measureText(el.textContent).width; };
+    const measure = () => {ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;return ctx.measureText(el.textContent).width;};
     let width = measure();
-    while (size > 8 && width > available) { size -= .5; width = measure(); }
+    while (size > 9 && width > available) { size -= .5; width = measure(); }
     el.style.fontSize = size + "px";
-    el.style.letterSpacing = "-.06em";
-    // zoom reduces both the drawn text AND its occupied layout width,
-    // keeping the prefecture badge immediately after the team name.
-    const ratio = Math.min(1, available / Math.max(1,width));
-    el.style.zoom = Math.max(.25,ratio);
-    el.style.flex = "0 0 auto";
-    el.style.width = "max-content";
-    el.style.maxWidth = "none";
+    el.style.letterSpacing = "-.055em";
+    // Restrict shrink to avoid microscopic names when layout is settling.
+    el.style.zoom = Math.max(.75, Math.min(1, available / Math.max(width,1)));
   });
 }
-window.addEventListener("resize", () => requestAnimationFrame(fitMatchNames));
+let fitScheduled = false;
+function scheduleMatchNameFit() {
+  if (fitScheduled) return;
+  fitScheduled = true;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    fitScheduled = false;
+    fitMatchNames();
+  }));
+}
+window.addEventListener("resize", scheduleMatchNameFit);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleMatchNameFit(); });
 function cardHtml(m, cls) {
   const done = m.status === "done" && m.score_a != null && m.score_b != null;
   const aWin = done && m.score_a > m.score_b;
@@ -951,7 +962,7 @@ function renderAll() {
   renderRules();
   renderTeams();
   renderAdmin();
-  requestAnimationFrame(fitMatchNames);
+  scheduleMatchNameFit();
 }
 
 async function load() {
