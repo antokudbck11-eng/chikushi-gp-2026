@@ -498,11 +498,11 @@ function cardHtml(m, cls) {
         <span class="match-status status-${displayStatus.cls}">${displayStatus.text}</span>
       </div>
       <div class="team-line">
-        <div class="team-left"><span class="match-team-name">${m.team_a}</span>${prefBadge(m.team_a)}${aWin ? `<span class="win-badge" aria-label="勝利">W</span>` : ""}</div>
+        <div class="team-left"><span class="match-team-name">${m.team_a}</span>${prefBadge(m.team_a)}${aWin ? `<span class="win-badge" aria-label="勝利">Win</span>` : ""}</div>
         <span class="score-num ${aWin ? "win" : ""}">${m.score_a ?? "-"}</span>
       </div>
       <div class="team-line">
-        <div class="team-left"><span class="match-team-name">${m.team_b}</span>${prefBadge(m.team_b)}${bWin ? `<span class="win-badge" aria-label="勝利">W</span>` : ""}</div>
+        <div class="team-left"><span class="match-team-name">${m.team_b}</span>${prefBadge(m.team_b)}${bWin ? `<span class="win-badge" aria-label="勝利">Win</span>` : ""}</div>
         <span class="score-num ${bWin ? "win" : ""}">${m.score_b ?? "-"}</span>
       </div>
     </div>
