@@ -1044,3 +1044,7 @@ th.num, td.num { text-align: right; }
 /* Winner badge: same vertical size as prefecture badge, compact Win text */
 .match-card .win-badge { box-sizing:border-box!important; display:inline-flex!important; width:auto!important; min-width:0!important; max-width:none!important; height:auto!important; min-height:0!important; padding:1px 4px!important; margin:0!important; border-radius:999px!important; font-size:9px!important; line-height:1.1!important; vertical-align:middle!important; white-space:nowrap!important; align-self:center!important; }
 @media(max-width:760px){.match-card .win-badge {font-size:8px!important;padding:1px 3px!important;line-height:1.1!important;}}
+
+/* Identical Win badge on desktop and phone, overriding old phone-specific sizes */
+.match-card .win-badge, .match-card .team-left .win-badge { box-sizing:border-box!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; width:auto!important; height:16px!important; min-width:0!important; min-height:16px!important; max-width:none!important; max-height:16px!important; padding:0 5px!important; font-size:9px!important; line-height:14px!important; border-radius:999px!important; flex:0 0 auto!important; margin:0!important; }
+@media(max-width:760px){.match-card .win-badge,.match-card .team-left .win-badge{height:16px!important;min-height:16px!important;max-height:16px!important;font-size:9px!important;padding:0 5px!important;}}
