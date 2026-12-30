@@ -1024,3 +1024,13 @@ th.num, td.num { text-align: right; }
 .match-status.status-live {background:#15803d;color:#fff;}
 .match-status.status-scheduled {background:transparent;color:var(--muted);}
 @media(prefers-reduced-motion:reduce){.match-card .win-badge::after{animation:none;display:none}}
+
+/* Phone-safe overrides: compact badges, labels, and complete team names */
+.match-card .team-left {display:flex!important;align-items:center!important;gap:2px!important;min-width:0!important;flex-wrap:nowrap!important;overflow:hidden;}
+.match-card .match-team-name {display:block!important;min-width:0!important;white-space:nowrap!important;text-overflow:clip!important;overflow:visible!important;line-height:1.25;}
+.match-card .win-badge {width:16px!important;height:16px!important;min-width:16px!important;font-size:9px!important;margin:0!important;padding:0!important;border-radius:50%!important;}
+.match-card .pref-badge {flex-shrink:0!important;}
+.match-card .match-status.status-done {background:#1d4ed8!important;color:white!important;}
+.match-card .match-status.status-live {background:#15803d!important;color:white!important;}
+.match-card .match-status.status-scheduled {background:transparent!important;color:var(--muted)!important;}
+@media(max-width:760px){.match-card .team-left{font-size:11px!important}.match-card .win-badge{width:14px!important;height:14px!important;min-width:14px!important;font-size:8px!important}.match-card .match-status{font-size:9px;padding:1px 4px}}

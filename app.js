@@ -459,27 +459,37 @@ function visibleMatchStatus(m) {
   return next ? { text: "Live", cls: "live" } : { text: "予定", cls: "scheduled" };
 }
 function fitMatchNames() {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
   document.querySelectorAll(".match-card .match-team-name").forEach(el => {
-    el.style.fontSize = ""; el.style.letterSpacing = ""; el.style.transform = "";
-    el.style.width = "";
-    const max = el.parentElement.clientWidth - Array.from(el.parentElement.children)
-      .filter(x => x !== el).reduce((sum,x) => sum + x.getBoundingClientRect().width,0) - 12;
-    if (max <= 0) return;
-    const base = parseFloat(getComputedStyle(el).fontSize) || 13;
-    el.style.flex = "0 1 auto";
-    for (let size = base; size >= 9 && el.scrollWidth > max; size -= .5) {
-      el.style.fontSize = size + "px";
-      el.style.letterSpacing = "-.065em";
+    const row = el.closest(".team-left");
+    if (!row || !ctx) return;
+    el.style.cssText = "";
+    const others = [...row.children].filter(x => x !== el);
+    const gap = parseFloat(getComputedStyle(row).columnGap) || 2;
+    const available = Math.max(12, row.clientWidth - others.reduce((s,x)=>s+x.getBoundingClientRect().width,0) - gap*others.length - 2);
+    const style = getComputedStyle(row);
+    let size = parseFloat(style.fontSize) || 13;
+    ctx.font = `${style.fontWeight} ${size}px ${style.fontFamily}`;
+    let textWidth = ctx.measureText(el.textContent).width;
+    while (size > 8 && textWidth > available) {
+      size -= .5;
+      ctx.font = `${style.fontWeight} ${size}px ${style.fontFamily}`;
+      textWidth = ctx.measureText(el.textContent).width;
     }
-    if (el.scrollWidth > max) {
-      const ratio = Math.max(.55, max / el.scrollWidth);
+    el.style.fontSize = `${size}px`;
+    el.style.letterSpacing = "-.06em";
+    el.style.flex = `0 0 ${available}px`;
+    el.style.width = `${available}px`;
+    el.style.maxWidth = `${available}px`;
+    if (textWidth > available) {
+      el.style.fontStretch = "condensed";
       el.style.transformOrigin = "left center";
-      el.style.transform = `scaleX(${ratio})`;
-      el.style.width = (max / ratio) + "px";
-      el.style.marginRight = -(max / ratio - max) + "px";
+      el.style.transform = `scaleX(${Math.max(.3, available / textWidth)})`;
     }
   });
 }
+window.addEventListener("resize", () => requestAnimationFrame(fitMatchNames));
 function cardHtml(m, cls) {
   const done = m.status === "done" && m.score_a != null && m.score_b != null;
   const aWin = done && m.score_a > m.score_b;
