@@ -290,7 +290,7 @@ function simulateAllMatches() {
 }
 function toggleTestMode(on){
   if(on===testMode)return;
-  if(on){realMatchesSnapshot=matches.map(m=>({...m}));simulateAllMatches();testMode=true;}
+  if(on){realMatchesSnapshot=matches.map(m=>({...m}));testMode=true;simulateAllMatches();}
   else{matches=realMatchesSnapshot||initialMatches.map(m=>({...m}));realMatchesSnapshot=null;testMode=false;}
   renderAll();
   window.GP_TEST_MATCHES = testMode ? matches.filter(m=>m.stage==='tournament').map(m=>({...m})) : null;
@@ -988,6 +988,22 @@ function renderAdmin() {
       <p id="admin-status" class="muted"></p>
     </div>
   `;
+    el.querySelector("#test-start")?.addEventListener("click", () => {
+      try { toggleTestMode(true); }
+      catch (e) { console.error("テスト開始エラー", e); alert("テスト開始に失敗しました: " + e.message); }
+    });
+    el.querySelector("#test-results")?.addEventListener("click", () => {
+      if (!testMode) return;
+      document.querySelector('[data-tab="results"]')?.click();
+    });
+    el.querySelector("#test-end")?.addEventListener("click", () => {
+      try { toggleTestMode(false); }
+      catch (e) { console.error("テスト終了エラー", e); alert("テスト終了に失敗しました: " + e.message); }
+    });
+    if (testMode) {
+      const save = el.querySelector("#save-match");
+      if (save) { save.disabled = true; save.title = "テスト中は本番への保存を禁止しています"; }
+    }
   el.querySelector("#save-match")?.addEventListener("click", async () => {
     const id = el.querySelector("#m-select").value;
     const scoreA = el.querySelector("#score-a").value === "" ? null : Number(el.querySelector("#score-a").value);
@@ -1072,7 +1088,7 @@ const style=document.createElement('style');style.textContent=`
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const seeds={A:['1位ー1','3位ー2','4位ー1','2位ー1','1位ー4','1位ー3','2位ー2','3位ー1','2位ー3','1位ー2'],B:['2位ー4','5位ー2','5位ー3','4位ー4','4位ー2','3位ー4','4位ー3','5位ー4','5位ー1','3位ー3']};
 function make(c,rows){
- const S=seeds[c],match=new Map(rows.map(r=>[+r.match_no,r]));
+ const S=seeds[c].map(label => { const found=rows.flatMap(r=>[r.team_a,r.team_b]).find(n=>n && n!==label && false); return (window.GP_TEST_SEEDS?.[c]?.[label]) || label; }),match=new Map(rows.map(r=>[+r.match_no,r]));
  const defs={36:[S[1],S[2]],37:[S[7],S[8]],38:[S[3],S[4]],39:[S[5],S[6]],40:[S[0],`${c}36勝者`],41:[`${c}37勝者`,S[9]],42:[`${c}40敗者`,`${c}38敗者`],43:[`${c}39敗者`,`${c}41敗者`],44:[`${c}40勝者`,`${c}38勝者`],45:[`${c}39勝者`,`${c}41勝者`],46:[`${c}36敗者`,`${c}37敗者`],47:[`${c}42敗者`,`${c}43敗者`],48:[`${c}42勝者`,`${c}43勝者`],49:[`${c}44敗者`,`${c}45敗者`],50:[`${c}44勝者`,`${c}45勝者`]};
  const memo=new Map();function result(n){if(memo.has(n))return memo.get(n);const r=match.get(n);const names=defs[n].map(s=>{const a=s.match(/^[AB](\d+)(勝者|敗者)$/);if(!a)return s;const p=result(+a[1]);return (a[2]==='勝者'?p.win:p.lose)||s;});const done=r?.status==='done'&&r.score_a!=null&&r.score_b!=null;const scores=done?[+r.score_a,+r.score_b]:[null,null];const k=done&&scores[0]!==scores[1]?(scores[0]>scores[1]?0:1):-1;const v={names,scores,k,win:k<0?null:names[k],lose:k<0?null:names[1-k]};memo.set(n,v);return v;}
  Object.keys(defs).forEach(n=>result(+n));
