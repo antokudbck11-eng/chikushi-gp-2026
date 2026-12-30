@@ -472,25 +472,28 @@ function fitMatchNames() {
   if (!ctx) return;
   document.querySelectorAll(".match-card .match-team-name").forEach(el => {
     const row = el.closest(".team-left");
-    if (!row) return;
-    // Never measure hidden tabs: their width is zero and causes tiny text.
-    if (!row.getClientRects().length || row.clientWidth < 35) return;
+    if (!row || !row.getClientRects().length || row.clientWidth < 30) return;
     el.style.zoom = "";
+    el.style.transform = "";
+    el.style.width = "";
+    el.style.flex = "";
     el.style.fontSize = "";
     el.style.letterSpacing = "";
-    const others = [...row.children].filter(x => x !== el);
-    const gap = parseFloat(getComputedStyle(row).gap) || 2;
-    const available = row.clientWidth - others.reduce((s,x)=>s+x.getBoundingClientRect().width,0) - gap * others.length - 2;
-    if (available < 25) return;
+    const siblings = [...row.children].filter(x => x !== el);
+    const gap = parseFloat(getComputedStyle(row).columnGap) || 2;
+    const available = Math.max(12, row.clientWidth - siblings.reduce((sum, x) => sum + x.getBoundingClientRect().width, 0) - gap * siblings.length - 2);
     const cs = getComputedStyle(row);
-    let size = parseFloat(cs.fontSize) || 13;
-    const measure = () => {ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;return ctx.measureText(el.textContent).width;};
-    let width = measure();
-    while (size > 9 && width > available) { size -= .5; width = measure(); }
-    el.style.fontSize = size + "px";
-    el.style.letterSpacing = "-.055em";
-    // Restrict shrink to avoid microscopic names when layout is settling.
-    el.style.zoom = Math.max(.75, Math.min(1, available / Math.max(width,1)));
+    const fontSize = parseFloat(cs.fontSize) || 11;
+    ctx.font = `${cs.fontWeight} ${fontSize}px ${cs.fontFamily}`;
+    const measured = Math.max(1, ctx.measureText(el.textContent || "").width);
+    // Reserve the exact layout width, then compress only the glyphs horizontally.
+    const scale = Math.min(1, available / measured);
+    el.style.fontSize = fontSize + "px";
+    el.style.flex = `0 0 ${Math.min(measured, available)}px`;
+    el.style.width = Math.min(measured, available) + "px";
+    el.style.transformOrigin = "left center";
+    el.style.transform = `scaleX(${scale})`;
+    // Transform does not change layout width, so the score and badges keep their slots.
   });
 }
 let fitScheduled = false;
