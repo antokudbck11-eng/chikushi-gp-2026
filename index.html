@@ -15,16 +15,16 @@
       document.documentElement.setAttribute("data-theme", t);
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=20261229mobile6">
+  <link rel="stylesheet" href="./style.css?v=20261230abfix1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="./config.js?v=20261229mobile6"></script>
+  <script src="./config.js?v=20261229mobile5"></script>
 </head>
 <body>
   <div id="intro" aria-hidden="true">
     <div class="intro-card">
       <img id="intro-img" alt="筑紫グランプリ2026">
       <div id="intro-snow" class="intro-snow" aria-hidden="true"></div>
-      <button type="button" id="skip-intro" class="skip-btn">SKIP ▸</button>
+        <button type="button" id="skip-intro" class="skip-btn">SKIP ▸</button>
     </div>
   </div>
 
@@ -59,7 +59,7 @@
     <button class="tab" data-tab="results" type="button"><span class="tab-icon">🏆</span><span class="tab-label">最終結果</span></button>
     <button class="tab" data-tab="rules" type="button"><span class="tab-icon">📋</span><span class="tab-label">要項</span></button>
     <button class="tab" data-tab="teams" type="button"><span class="tab-icon">👥</span><span class="tab-label">参加チーム</span></button>
-    <button class="tab active" data-tab="schedule" type="button"><span class="tab-icon">🗓</span><span class="tab-label">スケジュール</span></button>
+      <button class="tab active" data-tab="schedule" type="button"><span class="tab-icon">🗓</span><span class="tab-label">スケジュール</span></button>
     <button class="tab" data-tab="league1" type="button"><span class="tab-icon">📊</span><span class="tab-label">1次リーグ</span></button>
     <button class="tab" data-tab="league2" type="button"><span class="tab-icon">📈</span><span class="tab-label">2次リーグ</span></button>
     <button class="tab" data-tab="tournament" type="button"><span class="tab-icon">🥇</span><span class="tab-label">トーナメント</span></button>
@@ -67,41 +67,41 @@
     <button class="tab" data-tab="admin" type="button"><span class="tab-icon">⚙</span><span class="tab-label">管理</span></button>
   </nav>
 
-  <script>
-    (function () {
-      const intro = document.getElementById("intro");
-      const snowHost = document.getElementById("intro-snow");
-      const skip = document.getElementById("skip-intro");
-      let exiting = false;
-      function spawnSnowflakes() {
-        if (!snowHost) return;
-        for (let i = 0; i < 32; i++) {
-          const flake = document.createElement("span");
-          flake.className = "snow-flake";
-          flake.textContent = i % 3 === 0 ? "❄" : "";
-          const size = 4 + Math.random() * 7;
-          flake.style.width = size + "px";
-          flake.style.height = size + "px";
-          if (flake.textContent) flake.style.fontSize = (9 + Math.random() * 7) + "px";
-          flake.style.left = (Math.random() * 100) + "%";
-          flake.style.setProperty("--drift", ((Math.random() - 0.5) * 110) + "px");
-          flake.style.animationDuration = (5 + Math.random() * 5) + "s";
-          flake.style.animationDelay = (-Math.random() * 8) + "s";
-          snowHost.appendChild(flake);
+    <script>
+      (function () {
+        const intro = document.getElementById("intro");
+        const snowHost = document.getElementById("intro-snow");
+        const skip = document.getElementById("skip-intro");
+        let exiting = false;
+        function spawnSnowflakes() {
+          if (!snowHost) return;
+          for (let i = 0; i < 32; i++) {
+            const flake = document.createElement("span");
+            flake.className = "snow-flake";
+            flake.textContent = i % 3 === 0 ? "❄" : "";
+            const size = 4 + Math.random() * 7;
+            flake.style.width = size + "px";
+            flake.style.height = size + "px";
+            if (flake.textContent) flake.style.fontSize = (9 + Math.random() * 7) + "px";
+            flake.style.left = (Math.random() * 100) + "%";
+            flake.style.setProperty("--drift", ((Math.random() - 0.5) * 110) + "px");
+            flake.style.animationDuration = (5 + Math.random() * 5) + "s";
+            flake.style.animationDelay = (-Math.random() * 8) + "s";
+            snowHost.appendChild(flake);
+          }
         }
-      }
-      function closeIntro() {
-        if (exiting || !intro) return;
-        exiting = true;
-        intro.classList.add("out", "snow-exit");
-        setTimeout(() => intro.remove(), 2050);
-      }
-      spawnSnowflakes();
-      skip?.addEventListener("click", closeIntro);
-      intro?.addEventListener("click", e => { if (e.target === intro) closeIntro(); });
-      setTimeout(closeIntro, 5000);
-    })();
-  </script>
-  <script type="module" src="./app.js?v=20261229mobile6"></script>
+        function closeIntro() {
+          if (exiting || !intro) return;
+          exiting = true;
+          intro.classList.add("out", "snow-exit");
+          setTimeout(() => intro.remove(), 2050);
+        }
+        spawnSnowflakes();
+        skip?.addEventListener("click", closeIntro);
+        intro?.addEventListener("click", e => { if (e.target === intro) closeIntro(); });
+        setTimeout(closeIntro, 5000);
+      })();
+    </script>
+  <script type="module" src="./app.js?v=20261229mobile5"></script>
 </body>
 </html>
