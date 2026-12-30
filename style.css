@@ -1052,3 +1052,10 @@ th.num, td.num { text-align: right; }
 /* Final override: Win is a horizontal pill, never a circle */
 .match-card .team-line .team-left .win-badge {width:max-content!important;min-width:24px!important;max-width:none!important;height:15px!important;min-height:15px!important;max-height:15px!important;padding:0 5px!important;box-sizing:border-box!important;border-radius:4px!important;aspect-ratio:auto!important;font-size:9px!important;line-height:13px!important;white-space:nowrap!important;flex:0 0 auto!important;}
 @media(max-width:760px){.match-card .team-line .team-left .win-badge{width:max-content!important;min-width:24px!important;max-width:none!important;height:15px!important;min-height:15px!important;max-height:15px!important;border-radius:4px!important;padding:0 5px!important;font-size:9px!important;}}
+
+/* Podium: centered name and prefecture badge on one line */
+.podium-card { min-width:0; }
+.podium-identity { display:flex; align-items:center; justify-content:center; gap:5px; max-width:100%; min-width:0; overflow:hidden; }
+.podium-identity .podium-team { min-width:0; flex:0 1 auto; width:auto; font-size:clamp(9px,1.3vw,17px); overflow:hidden; text-overflow:clip; white-space:nowrap; }
+.podium-identity .pref-badge { flex:0 0 auto; font-size:8px; padding:1px 3px; }
+@media(max-width:760px){.podium-identity .podium-team{font-size:clamp(9px,3.5vw,17px)}}

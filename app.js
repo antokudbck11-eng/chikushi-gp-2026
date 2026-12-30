@@ -292,11 +292,9 @@ function toggleTestMode(on){
   if(on===testMode)return;
   if(on){realMatchesSnapshot=matches.map(m=>({...m}));testMode=true;simulateAllMatches();}
   else{matches=realMatchesSnapshot||initialMatches.map(m=>({...m}));realMatchesSnapshot=null;testMode=false;}
-  renderAll();
   window.GP_TEST_MATCHES = testMode ? matches.filter(m=>m.stage==='tournament').map(m=>({...m})) : null;
-  if (!document.getElementById('panel-tournament')?.classList.contains('hidden')) {
-    document.querySelector('[data-tab="tournament"]')?.click();
-  }
+  renderAll();
+  document.querySelector('[data-tab="tournament"]')?.click();
   const banner=document.getElementById("gp-test-banner");
   if(banner)banner.hidden=!testMode;
 }
@@ -487,7 +485,7 @@ function renderLeagueTablesSection(targetId, stageKey) {
     const league2Groups = [
       { key: "1位", label: "1位リーグ", courtOnly: "A" },
       { key: "2位", label: "2位リーグ", courtOnly: "A" },
-      { key: "3位", label: "3位リーグ", courtOnly: "A" },
+      { key: "3位", label: "3位リーグ", courtOnly: null },
       { key: "4位", label: "4位リーグ", courtOnly: "B" },
       { key: "5位", label: "5位リーグ", courtOnly: "B" }
     ];
@@ -762,8 +760,7 @@ function renderPodiumBlock(title, items) {
     return `
       <div class="podium-card ${medalCls}">
         <div class="podium-rank">${icon} ${it.label}</div>
-        <div class="podium-team">${it.team || ""}</div>
-        <div class="podium-pref">${it.team ? prefBadge(it.team) : ""}</div>
+                  <div class="podium-identity"><span class="podium-team">${it.team || ""}</span>${it.team ? prefBadge(it.team) : ""}</div>
       </div>
     `;
   }).join("");
@@ -976,7 +973,9 @@ function renderAdmin() {
           <strong>🧪 動作テスト（本番DBには保存しません）</strong>
           <p>全100試合に仮の得点を設定して、順位と勝ち上がりを確認できます。</p>
           <button id="test-start" class="primary-btn" type="button" ${testMode?'disabled':''}>テスト開始</button>
-          <button id="test-end" type="button" ${testMode?'':'disabled'}>テスト終了</button>
+                      <button id="test-results" type="button" ${testMode?'':'disabled'}>テスト結果を確認</button>
+            <button id="test-end" type="button" ${testMode?'':'disabled'}>テスト終了</button>
+            <p role="status">${testMode?"🧪 テスト中：仮データは本番に保存されません":"テスト未開始"}</p>
         </div>
       <div class="admin-grid">
         <select id="m-select">${opts}</select>
@@ -1005,6 +1004,7 @@ function renderAdmin() {
       if (save) { save.disabled = true; save.title = "テスト中は本番への保存を禁止しています"; }
     }
   el.querySelector("#save-match")?.addEventListener("click", async () => {
+      if (testMode) { alert("テスト中は保存できません"); return; }
     const id = el.querySelector("#m-select").value;
     const scoreA = el.querySelector("#score-a").value === "" ? null : Number(el.querySelector("#score-a").value);
     const scoreB = el.querySelector("#score-b").value === "" ? null : Number(el.querySelector("#score-b").value);
@@ -1023,12 +1023,26 @@ function renderAdmin() {
   });
 }
 
-function renderAll() {
+  function currentTournamentSeeds() {
+    const mapping = {};
+    for (let rank=1; rank<=5; rank++) {
+      const group = rank+'位';
+      const games=matches.filter(m=>m.stage==='league2'&&m.group_name===group);
+      const names=[...new Set(games.flatMap(m=>[m.team_a,m.team_b]))].filter(n=>prefMap.has(n));
+      const finished=games.length===6&&games.every(m=>m.status==='done'&&m.score_a!=null&&m.score_b!=null);
+      if (!finished||names.length!==4) continue;
+      computeStandingsForTeams(names,'league2',group).forEach((row,i)=>mapping[group+'ー'+(i+1)]=row.team);
+    }
+    return mapping;
+  }
+  function renderAll() {
+
   renderStageSection("panel-schedule", "全試合進行表", null, true);
   renderStageSection("panel-league1", "1次リーグ", "league1", true);
   renderStageSection("panel-league2", "2次リーグ", "league2", true);
-  renderTournamentBracket();
-  renderResults();
+      window.GP_SEED_MAP=currentTournamentSeeds();
+    renderTournamentBracket();
+    renderResults();
   renderRules();
   renderTeams();
   renderAdmin();
@@ -1039,7 +1053,7 @@ async function load() {
   try {
     if (sb) {
       const { data } = await sb.from("matches").select("*").order("match_no", { ascending: true });
-      if (data && data.length) {
+              if (!testMode && data && data.length) {
         const map = new Map(data.map((r) => [r.id, r]));
         matches = initialMatches.map((m) => {
             const stored = map.get(m.id) || {};
@@ -1088,7 +1102,7 @@ const style=document.createElement('style');style.textContent=`
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const seeds={A:['1位ー1','3位ー2','4位ー1','2位ー1','1位ー4','1位ー3','2位ー2','3位ー1','2位ー3','1位ー2'],B:['2位ー4','5位ー2','5位ー3','4位ー4','4位ー2','3位ー4','4位ー3','5位ー4','5位ー1','3位ー3']};
 function make(c,rows){
- const S=seeds[c].map(label => { const found=rows.flatMap(r=>[r.team_a,r.team_b]).find(n=>n && n!==label && false); return (window.GP_TEST_SEEDS?.[c]?.[label]) || label; }),match=new Map(rows.map(r=>[+r.match_no,r]));
+ const S=seeds[c].map(label => window.GP_SEED_MAP?.[label] || label),match=new Map(rows.map(r=>[+r.match_no,r]));
  const defs={36:[S[1],S[2]],37:[S[7],S[8]],38:[S[3],S[4]],39:[S[5],S[6]],40:[S[0],`${c}36勝者`],41:[`${c}37勝者`,S[9]],42:[`${c}40敗者`,`${c}38敗者`],43:[`${c}39敗者`,`${c}41敗者`],44:[`${c}40勝者`,`${c}38勝者`],45:[`${c}39勝者`,`${c}41勝者`],46:[`${c}36敗者`,`${c}37敗者`],47:[`${c}42敗者`,`${c}43敗者`],48:[`${c}42勝者`,`${c}43勝者`],49:[`${c}44敗者`,`${c}45敗者`],50:[`${c}44勝者`,`${c}45勝者`]};
  const memo=new Map();function result(n){if(memo.has(n))return memo.get(n);const r=match.get(n);const names=defs[n].map(s=>{const a=s.match(/^[AB](\d+)(勝者|敗者)$/);if(!a)return s;const p=result(+a[1]);return (a[2]==='勝者'?p.win:p.lose)||s;});const done=r?.status==='done'&&r.score_a!=null&&r.score_b!=null;const scores=done?[+r.score_a,+r.score_b]:[null,null];const k=done&&scores[0]!==scores[1]?(scores[0]>scores[1]?0:1):-1;const v={names,scores,k,win:k<0?null:names[k],lose:k<0?null:names[1-k]};memo.set(n,v);return v;}
  Object.keys(defs).forEach(n=>result(+n));
@@ -1105,18 +1119,23 @@ function make(c,rows){
  for(const [from,to,slot] of edges){const leaf=from<10,fx=leaf?80:X[from],fy=leaf?Y[from]:y[from],tx=X[to],ty=y[to];
  const junction=leaf?(to===36||to===37?96:to===38||to===39?156:156):(to===40||to===41?156:to===44||to===45?220:278);
  const path=`<path d="M${fx} ${fy} H${junction} V${ty} H${tx}" fill="none" stroke="COLOR" stroke-width="WIDTH" stroke-linejoin="round"/>`;
- const won=leaf?result(to).k===slot:!!result(from).win;
+ const sourceName=leaf?S[from]:result(from).win;
+   const won=!!sourceName && result(to).win===sourceName && result(to).k===slot;
  if(won)red+=path.replace('COLOR','#e11d48').replace('WIDTH','2.8');else grey+=path.replace('COLOR','#687987').replace('WIDTH','1.1');
  }
  // One label at each fixed seed; no duplicated ranking below it.
- for(let i=0;i<10;i++){nodes+=R(1,Y[i]-12,79,24,'url(#metalBlack)','#748392')+T(5,Y[i]-2,`予選${S[i]}`,7,'#d4e0eb');}
+ for(let i=0;i<10;i++){nodes+=R(1,Y[i]-12,79,24,'url(#metalBlack)','#748392')+T(5,Y[i]-2,esc(S[i]).length>13?S[i].slice(0,12)+'…':S[i],S[i].length>10?5.4:7,'#d4e0eb');}
  // Match numbers exactly LEFT of the vertical segment, near its vertical midpoint.
  const positions={36:84,37:84,38:144,39:144,40:144,41:144,44:207,45:207,50:264};
  for(const n of [36,37,38,39,40,41,44,45,50]){
  nodes+=T(positions[n],y[n]-3,`${c}${n}`,8,'#f9d67a',900);
- const v=result(n);if(v.k>=0){nums+=R(X[n]-16,y[n]+3,14,11,'#355eb5','none',2)+T(X[n]-12,y[n]+11,v.scores[v.k],7);}
+    const v=result(n);
+   for(let side=0;side<2;side++) if(v.scores[side]!=null){
+     const sy=y[n]+(side===0?-15:3);
+     nums+=R(X[n]+3,sy,14,11,'#355eb5','none',2)+T(X[n]+7,sy+8,v.scores[side],7);
+   }
  }
- for(const [from,to,slot] of edges.filter(e=>e[0]<10)){const v=result(to);if(v.scores[slot]!=null){nums+=R(82,Y[from]-10,14,11,'#355eb5','none',2)+T(86,Y[from]-2,v.scores[slot],7);}}
+ 
  const final=result(50),cy=y[50];grey+=`<path d="M294 ${cy} H319" fill="none" stroke="${final.win?'#e11d48':'#687987'}" stroke-width="${final.win?2.8:1.1}"/>`;
  // Champion box is centred exactly on the final horizontal line.
  nodes+=R(319,cy-18,70,36,'url(#metalGold)','#fef08a',5)+T(323,cy-6,'🏆 優勝',8,'#231500',900)+T(323,cy+8,final.win||'',7,'#231500',900);
