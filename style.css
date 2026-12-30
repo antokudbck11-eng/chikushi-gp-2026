@@ -1008,3 +1008,6 @@ th.num, td.num { text-align: right; }
   #panel-league1 .match-card .score-num,
   #panel-league2 .match-card .score-num { min-width: 16px; font-size: 12px; }
 }
+
+/* Opening: SKIP button at bottom-left on all screen sizes */
+#intro .skip-btn { top:auto !important; right:auto !important; bottom:calc(18px + env(safe-area-inset-bottom, 0px)) !important; left:calc(14px + env(safe-area-inset-left, 0px)) !important; }
