@@ -1052,3 +1052,12 @@ th.num, td.num { text-align: right; }
 /* Final override: Win is a horizontal pill, never a circle */
 .match-card .team-line .team-left .win-badge {width:max-content!important;min-width:24px!important;max-width:none!important;height:15px!important;min-height:15px!important;max-height:15px!important;padding:0 5px!important;box-sizing:border-box!important;border-radius:4px!important;aspect-ratio:auto!important;font-size:9px!important;line-height:13px!important;white-space:nowrap!important;flex:0 0 auto!important;}
 @media(max-width:760px){.match-card .team-line .team-left .win-badge{width:max-content!important;min-width:24px!important;max-width:none!important;height:15px!important;min-height:15px!important;max-height:15px!important;border-radius:4px!important;padding:0 5px!important;font-size:9px!important;}}
+
+/* Integrated v8 compact bracket */
+.gp-final-bracket{background:linear-gradient(135deg,#080b0f,#242b35,#090c11);border:1px solid #5b6674;border-radius:12px;padding:8px;margin:0 0 14px;color:#fff}
+.gp-final-bracket h3{margin:0 0 8px;color:#f3d18b;font-size:14px}.gp-final-bracket svg{display:block;width:100%;height:auto;max-height:calc(100dvh - 135px)}
+.gp-final-bracket h4{font-size:12px;color:#f3d18b;border-top:1px dashed #59616c;padding-top:9px}
+.gp-place-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px}
+.gp-place{border:1px solid #657180;background:#161e29;border-radius:7px;padding:8px;font-size:12px}
+.gp-place b{color:#f4d68d}.gp-place div{display:flex;justify-content:space-between;margin-top:5px}.gp-place strong{background:#315ab4;color:#fff;border-radius:3px;padding:1px 5px}
+@media(max-width:640px){.gp-place-list{grid-template-columns:1fr}.gp-final-bracket{padding:4px}.gp-final-bracket svg{max-height:calc(100dvh - 150px)}}

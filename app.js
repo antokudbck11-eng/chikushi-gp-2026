@@ -242,6 +242,61 @@ const initialMatches = (["A", "B"]).flatMap((court) =>
 );
 
 let matches = initialMatches.map((m) => ({ ...m }));
+let testMode = false;
+let realMatchesSnapshot = null;
+// 画面内のみの仮データ。Supabaseには書き込まない。
+function testScore(m) {
+  const k = m.match_no + (m.court === "B" ? 13 : 0);
+  return [8 + k % 5, 3 + (k * 3) % 5];
+}
+function testFinish(m) {
+  const [a,b] = testScore(m);
+  m.score_a = a; m.score_b = b; m.status = "done";
+}
+function testRanking(group, rank) {
+  const names = (cfg.teams || []).filter(t => t.group === group).map(t => t.name);
+  return computeStandingsForTeams(names, "league1", group)[rank-1]?.team || "";
+}
+function testSecondRank(group, rank) {
+  const ms = matches.filter(m => m.stage === "league2" && m.group_name === group);
+  const names = [...new Set(ms.flatMap(m => [m.team_a,m.team_b]))];
+  return computeStandingsForTeams(names,"league2",group)[rank-1]?.team || "";
+}
+function simulateAllMatches() {
+  matches = initialMatches.map(m => ({...m, group_name: m.stage === "league1" ? actualLeagueGroup(m) : m.group_name}));
+  matches.filter(m => m.stage === "league1").forEach(testFinish);
+  const first = {};
+  for (const g of ["A","B","C","D"]) for(let r=1;r<=5;r++) first[g+r]=testRanking(g,r);
+  const normalize = s => s.replace(/[０-９]/g,c=>String(c.charCodeAt(0)-65296));
+  for(const m of matches.filter(m=>m.stage==="league2")) {
+    const resolve = s => { const k=normalize(s).match(/^([ABCD])([1-5])位$/);return k?first[k[1]+k[2]]:s; };
+    m.team_a=resolve(m.team_a);m.team_b=resolve(m.team_b);testFinish(m);
+  }
+  const second = {};
+  for(let r=1;r<=5;r++)for(let n=1;n<=4;n++)second[r+"位ー"+n]=testSecondRank(r+"位",n);
+  for(const court of ["A","B"]){
+    const completed = new Map();
+    for(let n=36;n<=50;n++){
+      const m=matches.find(x=>x.court===court&&x.match_no===n);
+      const resolve=s=>{
+        const ref=s.match(/^[AB](\d+)(勝者|敗者)$/);
+        if(ref){const p=completed.get(+ref[1]);if(!p)return s;return ref[2]==="勝者"?p.winner:p.loser;}
+        return second[s]||s;
+      };
+      m.team_a=resolve(m.team_a);m.team_b=resolve(m.team_b);testFinish(m);
+      completed.set(n,{winner:m.score_a>m.score_b?m.team_a:m.team_b,loser:m.score_a>m.score_b?m.team_b:m.team_a});
+    }
+  }
+}
+function toggleTestMode(on){
+  if(on===testMode)return;
+  if(on){realMatchesSnapshot=matches.map(m=>({...m}));simulateAllMatches();testMode=true;}
+  else{matches=realMatchesSnapshot||initialMatches.map(m=>({...m}));realMatchesSnapshot=null;testMode=false;}
+  renderAll();
+  const banner=document.getElementById("gp-test-banner");
+  if(banner)banner.hidden=!testMode;
+}
+
 let teamFilter = "";
 let courtFilter = "";
 let adminUnlocked = false;
@@ -727,69 +782,42 @@ function renderPodiumBlock(title, items) {
 }
 
 function renderTournamentBracket() {
-  const el = document.getElementById("panel-tournament");
-  if (!el) return;
-  const byCourt = (court) => matches.filter((m) => m.stage === "tournament" && m.court === court).sort((a, b) => a.match_no - b.match_no);
-
-  const buildSide = (court, title) => {
-    const list = byCourt(court);
-    const getM = (no) => list.find((x) => x.match_no === no);
-    const t1 = [36, 37, 38, 39].map(getM).filter(Boolean);
-    const t2 = [40, 41, 42, 43].map(getM).filter(Boolean);
-    const t3 = [44, 45].map(getM).filter(Boolean);
-    const fin = getM(50) || getM(48);
-    const { winner: champ } = getWinnerLoser(fin);
-    const runnerUp = fin && champ ? (champ === fin.team_a ? fin.team_b : fin.team_a) : null;
-
-    const nodeHtml = (m, codePrefix) => {
-      if (!m) return "";
-      const winA = m.status === "done" && m.score_a != null && m.score_b != null && m.score_a > m.score_b;
-      const winB = m.status === "done" && m.score_a != null && m.score_b != null && m.score_b > m.score_a;
-      return `
-        <div class="tb-match ${winA || winB ? "is-done" : ""}">
-          <div class="tb-code">${codePrefix}${m.match_no}（${m.time}）</div>
-          <div class="tb-row ${winA ? "is-win" : ""}">
-            <span class="tb-team">${m.team_a}</span>
-            <span class="tb-score ${winA ? "win" : ""}">${m.score_a ?? "-"}</span>
-          </div>
-          <div class="tb-row ${winB ? "is-win" : ""}">
-            <span class="tb-team">${m.team_b}</span>
-            <span class="tb-score ${winB ? "win" : ""}">${m.score_b ?? "-"}</span>
-          </div>
-        </div>
-      `;
-    };
-
-    return `
-      <div class="card tb-card">
-        <h3 class="tb-title">${title}</h3>
-        <div class="tb-grid">
-          <div class="tb-col">${t1.map((m) => nodeHtml(m, court)).join("")}</div>
-          <div class="tb-col">${t2.map((m) => nodeHtml(m, court)).join("")}</div>
-          <div class="tb-col">${t3.map((m) => nodeHtml(m, court)).join("")}</div>
-          <div class="tb-col tb-final-col">
-            ${fin ? nodeHtml(fin, court) : ""}
-            <div class="tb-champ">
-              <div class="tb-champ-badge">🏆 優勝</div>
-              <div class="tb-champ-name">${champ || ""}</div>
-            </div>
-            <div class="tb-runner">
-              <div class="tb-runner-badge">🥈 準優勝</div>
-              <div class="tb-runner-name">${runnerUp || ""}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  };
-
-  el.innerHTML = `
-    <h2 class="section-heading">トーナメント表（GRAND PRIX / CHALLENGE）</h2>
-    <div class="tb-stack">
-      ${buildSide("A", "GRAND PRIX TORNAMENT（Aコート）")}
-      ${buildSide("B", "CHALLENGE TORNAMENT（Bコート）")}
-    </div>
-  `;
+  const el=document.getElementById('panel-tournament');if(!el)return;
+  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const seeds={A:['1位ー1','3位ー2','4位ー1','2位ー1','1位ー4','1位ー3','2位ー2','3位ー1','2位ー3','1位ー2'],B:['2位ー4','5位ー2','5位ー3','4位ー4','4位ー2','3位ー4','4位ー3','5位ー4','5位ー1','3位ー3']};
+  const y=Array.from({length:10},(_,i)=>14+i*33),Y={36:47,37:245,38:129.5,39:179,40:30.5,41:278,44:80,45:228.5,50:154.25};
+  const X={36:84,37:84,38:116,39:116,40:116,41:116,44:140,45:140,50:164};
+  function one(c){
+    const ms=matches.filter(m=>m.stage==='tournament'&&m.court===c),get=n=>ms.find(m=>m.match_no===n);
+    const nameFor=key=>{const m=key.match(/^[AB](\d+)(勝者|敗者)$/);if(m){const v=get(+m[1]);const w=getWinnerLoser(v);return (m[2]==='勝者'?w.winner:w.loser)||key;}return key;};
+    const base=seeds[c], seedName=i=>{const key=base[i];const m=ms.find(m=>m.team_a===key||m.team_b===key);return m?nameFor(key):key;};
+    const seeded={};for(let i=0;i<10;i++){const key=base[i];const candidate=ms.flatMap(m=>[m.team_a,m.team_b]).find(n=>n===key);seeded[i]=candidate?key:(testMode?key:key);}
+    const txt=(x,yy,str,size=7,color='#f5f6fa',weight=600)=>`<text x="${x}" y="${yy}" fill="${color}" font-size="${size}" font-weight="${weight}">${escape(str)}</text>`;
+    const rect=(x,yy,w,h,fill,stroke,r=3)=>`<rect x="${x}" y="${yy}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width=".6"/>`;
+    const path=(sx,sy,ex,ey,red=false)=>{const bend=ex-5;return `<path d="M${sx} ${sy} H${bend} V${ey} H${ex}" fill="none" stroke="${red?'#f01843':'#647481'}" stroke-width="${red?2.4:.9}"/>`;};
+    let lines='',labels='',cards='';
+    const source=[ [0,40,0],[1,36,0],[2,36,1],[3,38,0],[4,38,1],[5,39,0],[6,39,1],[7,37,0],[8,37,1],[9,41,1],[36,40,1],[37,41,0],[40,44,0],[38,44,1],[39,45,0],[41,45,1],[44,50,0],[45,50,1] ];
+    // Use completed-match score to color the winner's actual branch.
+    for(const [from,to,slot] of source){const leaf=from<10,pm=leaf?null:get(from),tm=get(to);const candidate=leaf?base[from]:getWinnerLoser(pm).winner;const targetWinner=getWinnerLoser(tm).winner;const targetTeam=slot===0?tm?.team_a:tm?.team_b;const red=!!candidate&&!!targetWinner&&targetTeam===candidate&&targetWinner===candidate;
+      lines+=path(leaf?62:X[from],leaf?y[from]:Y[from],X[to],Y[to],red);
+      if(leaf){const score=tm?.status==='done'?(slot===0?tm.score_a:tm.score_b):null;if(score!=null)labels+=rect(64,y[from]-8,11,9,'#315ab4','#315ab4',2)+txt(67,y[from]-1,score,7,'#fff',900);}
+    }
+    for(let i=0;i<10;i++){
+      const key=base[i],n=ms.flatMap(m=>[m.team_a,m.team_b]).find(v=>v===key);
+      // Resolve actual participant from the corresponding match when available.
+      const pairs={0:[40,0],1:[36,0],2:[36,1],3:[38,0],4:[38,1],5:[39,0],6:[39,1],7:[37,0],8:[37,1],9:[41,1]};const [no,slot]=pairs[i];const m=get(no);const actual=m?(slot===0?m.team_a:m.team_b):key;
+      const shown=actual&&actual!==key?actual:'';
+      cards+=rect(1,y[i]-12,61,24,'url(#gp-dark-metal)','#8b9aaa',3)+txt(4,y[i]-3,'予選'+key,6,'#d5dfed')+txt(4,y[i]+7,shown.length>11?shown.slice(0,10)+'…':shown,6.4,'#fff',800);
+    }
+    for(const no of [36,37,38,39,40,41,44,45,50]){const xx=X[no],yy=Y[no];labels+=txt(xx-23,yy-3,c+no,8,'#f7d67c',800);const m=get(no);if(m?.status==='done'&&m.score_a!=null&&m.score_b!=null){const win=Math.max(m.score_a,m.score_b);labels+=rect(xx+2,yy-12,11,9,'#315ab4','#315ab4',2)+txt(xx+5,yy-5,win,7,'#fff',900);}}
+    const f=get(50),winner=getWinnerLoser(f),endX=188,awardX=211;lines+=`<path d="M${X[50]} ${Y[50]} H${awardX}" stroke="${winner.winner?'#f01843':'#647481'}" stroke-width="${winner.winner?2.4:.9}"/>`;
+    cards+=rect(awardX,Y[50]-16,97,29,'url(#gp-gold-metal)','#ffeb9d',5)+txt(216,Y[50]-5,'🏆 優勝',8,'#362300',900)+txt(216,Y[50]+6,winner.winner||'',7,'#362300',900);
+    cards+=rect(awardX,Y[50]+18,97,29,'url(#gp-silver-metal)','#f1f5f9',5)+txt(216,Y[50]+29,'🥈 準優勝',8,'#192332',900)+txt(216,Y[50]+40,winner.loser||'',7,'#192332',900);
+    const svg=`<svg viewBox="0 0 310 315" role="img" aria-label="${c}コート トーナメント表"><defs><linearGradient id="gp-dark-metal" x2="1" y2="1"><stop stop-color="#303944"/><stop offset=".45" stop-color="#090e14"/><stop offset="1" stop-color="#28313b"/></linearGradient><linearGradient id="gp-gold-metal"><stop stop-color="#fff3ae"/><stop offset=".5" stop-color="#e8b52d"/><stop offset="1" stop-color="#a77913"/></linearGradient><linearGradient id="gp-silver-metal"><stop stop-color="#fff"/><stop offset=".5" stop-color="#bdc8d5"/><stop offset="1" stop-color="#8292a5"/></linearGradient></defs>${lines}${cards}${labels}</svg>`;
+    const placement=[42,43,46,47,48,49].map(n=>{const m=get(n),title=({42:'5位・7位振り分け',43:'5位・7位振り分け',46:'9位決定戦',47:'7位決定戦',48:'5位決定戦',49:'3位決定戦'})[n];return `<div class="gp-place"><b>${c}${n}　${title}</b><div>${escape(m?.team_a||'')} <strong>${m?.score_a??'-'}</strong></div><div>${escape(m?.team_b||'')} <strong>${m?.score_b??'-'}</strong></div></div>`;}).join('');
+    return `<section class="gp-final-bracket"><h3>${c==='A'?'🏆 GRAND PRIX':'🥈 CHALLENGE'}（${c}コート）</h3>${svg}<h4>順位決定戦・振り分け戦</h4><div class="gp-place-list">${placement}</div></section>`;
+  }
+  el.innerHTML='<h2 class="section-heading">トーナメント表</h2>'+one('A')+one('B');
 }
 
 function renderResults() {
@@ -913,6 +941,12 @@ function renderAdmin() {
   el.innerHTML = `
     <div class="card">
       <h2 class="section-heading">管理画面（スコア入力・同期）</h2>
+        <div style="padding:12px;border:2px solid #d7ad45;border-radius:10px;margin-bottom:12px">
+          <strong>🧪 動作テスト（本番DBには保存しません）</strong>
+          <p>全100試合に仮の得点を設定して、順位と勝ち上がりを確認できます。</p>
+          <button id="test-start" class="primary-btn" type="button" ${testMode?'disabled':''}>テスト開始</button>
+          <button id="test-end" type="button" ${testMode?'':'disabled'}>テスト終了</button>
+        </div>
       <div class="admin-grid">
         <select id="m-select">${opts}</select>
         <input id="score-a" type="number" min="0" max="20" placeholder="A側 内野">
