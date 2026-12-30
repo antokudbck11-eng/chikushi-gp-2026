@@ -7,7 +7,7 @@ window.GP_CONFIG = {
     address: "福岡県太宰府市大字向佐野21番地2（TEL 092-408-1354）",
     organizer: "筑紫リーグ（あいあいモンキーズ・安徳DBCK・福津フェニックス・リトルWink）",
     contact: "安徳 DBCK 合六（TEL 090-5473-5530）",
-    feeNote: "参加料：1チーム 7,000円（受付時）／ 12人制・登録15名以内・全試合5分1セット",
+    feeNote: "参加料：1チーム 10,000円（受付時）／ 12人制・登録15名以内・全試合5分1セット",
     lunchNote: "お弁当の斡旋はありません。最寄：ほっともっと大野城旭が丘店（092-589-2188）",
     logoSrc: "img/logo.jpg",
     seatingSrc: "img/seating.png"
