@@ -1,42 +1,41 @@
-/* 筑紫グランプリ2026：コンパクト・ブラックメタリック トーナメント */
+/* 筑紫グランプリ 2026 トーナメント compact v4 */
 (()=>{'use strict';
-const css=`.gpT{background:linear-gradient(145deg,#090b0e,#1c232b 58%,#090c11);border:1px solid #4c5662;border-radius:14px;padding:10px;margin-bottom:15px;color:#f8fafc;box-shadow:inset 0 1px 0 #ffffff30,0 9px 25px #0007}.gpT h3{margin:0 0 8px;font-size:15px;color:#f4d77e}.gpT svg{display:block;width:100%;height:auto;overflow:visible}.gpT .gpStage{width:100%;overflow:hidden}.gpT .gpExtras{border-top:1px dashed #64748b;margin-top:10px;padding-top:10px}.gpT .gpExtras h4{font-size:13px;color:#f6d77b;margin:0 0 8px}.gpT .gpCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.gpT .gpCard{background:linear-gradient(130deg,#151b23,#303846,#11151b);border:1px solid #697382;border-radius:9px;padding:8px}.gpT .gpCard b{color:#fbd77b;font-size:12px}.gpT .gpRow{display:flex;justify-content:space-between;gap:6px;font-size:11px;padding:4px 0;border-bottom:1px solid #ffffff20}.gpT .gpRow:last-child{border-bottom:0}.gpT .gpWin{color:#ffe08a;font-weight:800}.gpT .gpNum{background:#3159ad;border-radius:3px;padding:1px 5px}.gpT .gpFoot{font-size:10px;color:#b9c5d4;margin:7px 0 0}@media(max-width:600px){.gpT{padding:5px}.gpT h3{font-size:12px}.gpT .gpCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.gpT .gpCard{padding:5px}.gpT .gpRow{font-size:9px;overflow-wrap:anywhere}}`;
-const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
-const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const seed={A:['1位ー1','3位ー2','4位ー1','2位ー1','1位ー4','1位ー3','2位ー2','3位ー1','2位ー3','1位ー2'],B:['2位ー4','5位ー2','5位ー3','4位ー4','4位ー2','3位ー4','4位ー3','5位ー4','5位ー1','3位ー3']};
-const stages=[36,37,38,39,40,41,44,45,50];
-function bracket(c,rows){
- const data=new Map(rows.map(r=>[+r.match_no,r]));
- const S=seed[c];const defs={36:[S[1],S[2]],37:[S[7],S[8]],38:[S[3],S[4]],39:[S[5],S[6]],40:[S[0],`${c}36勝者`],41:[`${c}37勝者`,S[9]],42:[`${c}40敗者`,`${c}38敗者`],43:[`${c}39敗者`,`${c}41敗者`],44:[`${c}40勝者`,`${c}38勝者`],45:[`${c}39勝者`,`${c}41勝者`],46:[`${c}36敗者`,`${c}37敗者`],47:[`${c}42敗者`,`${c}43敗者`],48:[`${c}42勝者`,`${c}43勝者`],49:[`${c}44敗者`,`${c}45敗者`],50:[`${c}44勝者`,`${c}45勝者`]};
- const cache=new Map();function state(n){if(cache.has(n))return cache.get(n);const d=data.get(n);const names=defs[n].map(s=>{const a=s.match(/^[AB](\d+)(勝者|敗者)$/);if(!a)return s;const p=state(+a[1]);return (a[2]==='勝者'?p.winner:p.loser)||s;});const done=d?.status==='done'&&d.score_a!=null&&d.score_b!=null;const scores=done?[+d.score_a,+d.score_b]:[null,null];const k=done&&scores[0]!==scores[1]?(scores[0]>scores[1]?0:1):-1;const v={names,scores,k,winner:k<0?null:names[k],loser:k<0?null:names[1-k]};cache.set(n,v);return v;}
- Object.keys(defs).forEach(n=>state(+n));
- // Compact bracket, fixed ten leaves, junctions placed at the actual game round.
- const Y=Array.from({length:10},(_,i)=>27+i*48),avg=(a,b)=>(a+b)/2;
- const yy={36:avg(Y[1],Y[2]),37:avg(Y[7],Y[8]),38:avg(Y[3],Y[4]),39:avg(Y[5],Y[6])};yy[40]=avg(Y[0],yy[36]);yy[41]=avg(yy[37],Y[9]);yy[44]=avg(yy[40],yy[38]);yy[45]=avg(yy[39],yy[41]);yy[50]=avg(yy[44],yy[45]);
- const xx={36:228,37:228,38:335,39:335,40:335,41:335,44:450,45:450,50:566};
- const t=(x,y,s,size=11,color='#fff',weight=700)=>`<text x="${x}" y="${y}" font-size="${size}" fill="${color}" font-weight="${weight}">${escape(s)}</text>`;
- const rect=(x,y,w,h,fill,stroke,r=6)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}"/>`;
- let paths='',text='',scores='';
- const entry=[{i:0,to:40,slot:0},{i:1,to:36,slot:0},{i:2,to:36,slot:1},{i:3,to:38,slot:0},{i:4,to:38,slot:1},{i:5,to:39,slot:0},{i:6,to:39,slot:1},{i:7,to:37,slot:0},{i:8,to:37,slot:1},{i:9,to:41,slot:1}];
- const next=[[36,40],[37,41],[40,44],[38,44],[39,45],[41,45],[44,50],[45,50]];
- function line(x1,y1,x2,y2,red=false){const mx=x1+(x2-x1)*.52;return `<path d="M${x1} ${y1} H${mx} V${y2} H${x2}" fill="none" stroke="${red?'#e11d48':'#667783'}" stroke-width="${red?4:1.7}" stroke-linejoin="round"/>`;}
- // Underlay complete paths first, then red overlays, to avoid overlapping grey covering winners.
- const all=[];for(const e of entry){const v=state(e.to);all.push([157,Y[e.i],xx[e.to],yy[e.to],v.k===e.slot]);}
- for(const [from,to] of next)all.push([xx[from],yy[from],xx[to],yy[to],!!state(from).winner]);
- paths=all.filter(e=>!e[4]).map(e=>line(...e)).join('')+all.filter(e=>e[4]).map(e=>line(...e)).join('');
- // Left column: one ranking label only; actual team name appears when upstream match data supplies it.
- for(let i=0;i<10;i++){const y=Y[i]-16;const val=S[i];text+=rect(6,y,151,33,'url(#gpBlack)','#77838e',6)+t(12,y+12,`予選${val}`,9,'#aabccc')+t(12,y+25,'',11);}
- // Round labels have NO boxes. Place labels to the LEFT of each junction, as annotated.
- for(const n of stages){const x=xx[n],y=yy[n];text+=t(x-34,y-7,`${c}${n}`,10,'#f7d77c',900);const v=state(n);if(v.k>=0){const sx=x-20; scores+=rect(sx,y+3,22,15,'#355db2','none',3)+t(sx+6,y+15,v.scores[v.k],10,'#fff',900);}}
- // Seed scores are attached to their entry lines, not duplicated as names.
- for(const e of entry){const v=state(e.to);if(v.scores[e.slot]!=null){const sx=164;const sy=Y[e.i]-16;scores+=rect(sx,sy,21,15,'#355db2','none',3)+t(sx+6,sy+12,v.scores[e.slot],10,'#fff',900);}}
- const final=state(50);paths+=`<path d="M${xx[50]} ${yy[50]} H648" fill="none" stroke="${final.winner?'#e11d48':'#667783'}" stroke-width="${final.winner?4:1.7}"/>`;
- const awards=rect(648,yy[50]-46,126,44,'url(#gpGold)','#fef08a',9)+t(656,yy[50]-31,'🏆 優勝',12,'#291700',900)+t(656,yy[50]-13,final.winner||'',11,'#291700',900)+rect(648,yy[50]+10,126,44,'url(#gpSilver)','#f8fafc',9)+t(656,yy[50]+25,'🥈 準優勝',12,'#111827',900)+t(656,yy[50]+43,final.loser||'',11,'#111827',900);
- const svg=`<svg viewBox="0 0 780 490" role="img" aria-label="${c}コートの10チーム勝ち上がり表"><defs><linearGradient id="gpBlack" x2="1" y2="1"><stop stop-color="#343d48"/><stop offset=".5" stop-color="#11161d"/><stop offset="1" stop-color="#262e38"/></linearGradient><linearGradient id="gpGold" x2="1" y2="1"><stop stop-color="#fff3b0"/><stop offset=".5" stop-color="#dba51e"/><stop offset="1" stop-color="#91600b"/></linearGradient><linearGradient id="gpSilver" x2="1" y2="1"><stop stop-color="#f8fafc"/><stop offset=".5" stop-color="#a3b1c2"/><stop offset="1" stop-color="#65748a"/></linearGradient></defs>${paths}${text}${scores}${awards}</svg>`;
- const titles={42:'5位・7位への振り分け',43:'5位・7位への振り分け',46:'9位決定戦',47:'7位決定戦',48:'5位決定戦',49:'3位決定戦'};
- const extras=[42,43,46,47,48,49].map(n=>{const v=state(n);return `<div class="gpCard"><b>${c}${n}　${titles[n]}</b>${v.names.map((s,i)=>`<div class="gpRow"><span class="${v.winner===s?'gpWin':''}">${escape(s)}</span><span class="gpNum">${v.scores[i]??'-'}</span></div>`).join('')}</div>`;}).join('');
- return `<section class="gpT"><h3>${c==='A'?'GRAND PRIX':'CHALLENGE'} TOURNAMENT（${c}コート）</h3><div class="gpStage">${svg}</div><div class="gpExtras"><h4>順位決定戦・振り分け戦</h4><div class="gpCards">${extras}</div></div><p class="gpFoot">赤線：勝ち上がり／青枠：得点。10チームを左側に固定表示。</p></section>`;
+const style=document.createElement('style');style.textContent=`.gp4{background:linear-gradient(135deg,#080b0f,#242b34 55%,#0a0d12);border:1px solid #57606b;border-radius:12px;padding:7px;margin-bottom:14px;color:white}.gp4 h3{margin:2px 0 7px;font-size:13px;color:#f6d985}.gp4 svg{width:100%;height:auto;display:block}.gp4 .lower{border-top:1px dashed #596473;padding-top:9px;margin-top:8px}.gp4 .lower h4{margin:0 0 7px;color:#e9c979;font-size:12px}.gp4 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px}.gp4 .card4{padding:6px;border:1px solid #66707c;border-radius:7px;background:linear-gradient(145deg,#171c24,#343c47,#11151b)}.gp4 .card4 b{font-size:11px;color:#f3d583}.gp4 .row4{display:flex;justify-content:space-between;gap:4px;padding:3px 0;font-size:10px;border-bottom:1px solid #ffffff22}.gp4 .num4{background:#355cb2;border-radius:3px;padding:1px 4px}.gp4 .winner4{color:#ffe084;font-weight:800}@media(max-width:550px){.gp4{padding:3px}.gp4 .cards{grid-template-columns:repeat(2,minmax(0,1fr))}.gp4 .row4{font-size:9px}}`;document.head.appendChild(style);
+const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const seeds={A:['1位ー1','3位ー2','4位ー1','2位ー1','1位ー4','1位ー3','2位ー2','3位ー1','2位ー3','1位ー2'],B:['2位ー4','5位ー2','5位ー3','4位ー4','4位ー2','3位ー4','4位ー3','5位ー4','5位ー1','3位ー3']};
+function draw(c,rows){
+ const m=new Map(rows.map(r=>[+r.match_no,r])),s=seeds[c];
+ const d={36:[s[1],s[2]],37:[s[7],s[8]],38:[s[3],s[4]],39:[s[5],s[6]],40:[s[0],`${c}36勝者`],41:[`${c}37勝者`,s[9]],42:[`${c}40敗者`,`${c}38敗者`],43:[`${c}39敗者`,`${c}41敗者`],44:[`${c}40勝者`,`${c}38勝者`],45:[`${c}39勝者`,`${c}41勝者`],46:[`${c}36敗者`,`${c}37敗者`],47:[`${c}42敗者`,`${c}43敗者`],48:[`${c}42勝者`,`${c}43勝者`],49:[`${c}44敗者`,`${c}45敗者`],50:[`${c}44勝者`,`${c}45勝者`]};
+ const cache=new Map();function state(n){if(cache.has(n))return cache.get(n);const r=m.get(n);const names=d[n].map(x=>{const a=x.match(/^[AB](\d+)(勝者|敗者)$/);if(!a)return x;const p=state(+a[1]);return (a[2]==='勝者'?p.w:p.l)||x;});const done=r?.status==='done'&&r.score_a!=null&&r.score_b!=null;const v=done?[+r.score_a,+r.score_b]:[null,null];const k=done&&v[0]!==v[1]?(v[0]>v[1]?0:1):-1;const o={names,v,k,w:k<0?null:names[k],l:k<0?null:names[1-k]};cache.set(n,o);return o;}
+ Object.keys(d).forEach(n=>state(+n));
+ // All coordinates in a 480-unit wide canvas, sized to fit a phone without scrolling.
+ const Y=Array.from({length:10},(_,i)=>18+i*35),avg=(a,b)=>(a+b)/2;
+ const y={36:avg(Y[1],Y[2]),37:avg(Y[7],Y[8]),38:avg(Y[3],Y[4]),39:avg(Y[5],Y[6])};y[40]=avg(Y[0],y[36]);y[41]=avg(y[37],Y[9]);y[44]=avg(y[40],y[38]);y[45]=avg(y[39],y[41]);y[50]=avg(y[44],y[45]);
+ const x={36:138,37:138,38:208,39:208,40:208,41:208,44:277,45:277,50:346};
+ const txt=(a,b,z,sz=8,color='#fff',weight=700)=>`<text x="${a}" y="${b}" fill="${color}" font-size="${sz}" font-weight="${weight}">${safe(z)}</text>`;
+ const rect=(a,b,w,h,fill,stroke,r=4)=>`<rect x="${a}" y="${b}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width=".8"/>`;
+ let lines='',labels='',scoreLabels='';
+ // Exact junction alignment: each second-round vertical is at one common x-coordinate.
+ const edges=[
+  [0,40,0],[1,36,0],[2,36,1],[3,38,0],[4,38,1],[5,39,0],[6,39,1],[7,37,0],[8,37,1],[9,41,1],
+  [36,40,1],[37,41,0],[40,44,0],[38,44,1],[39,45,0],[41,45,1],[44,50,0],[45,50,1]
+ ];
+ const all=[];for(const [from,to,slot] of edges){const leaf=from<10;const x1=leaf?98:x[from],y1=leaf?Y[from]:y[from],x2=x[to],y2=y[to];const active=leaf?state(to).k===slot:!!state(from).w;const bx=leaf?(to===36||to===37?120:to===40||to===41?174:174):(to===40||to===41?174:to===44||to===45?243:312);all.push({x1,y1,x2,y2,bx,active});}
+ // Underlying paths then red winning paths; no short extra hooks at junctions.
+ for(const active of [false,true])for(const e of all.filter(v=>v.active===active))lines+=`<path d="M${e.x1} ${e.y1} H${e.bx} V${e.y2} H${e.x2}" fill="none" stroke="${active?'#e11d48':'#6a7884'}" stroke-width="${active?2.8:1.1}" stroke-linejoin="round"/>`;
+ for(let i=0;i<10;i++){const z=Y[i]-13;labels+=rect(2,z,96,26,'url(#blackMetal)','#71808d',4)+txt(6,z+10,`予選${s[i]}`,7,'#b9c8d6');}
+ // Match IDs are free-floating at the left of the junctions (not boxed).
+ for(const n of [36,37,38,39,40,41,44,45,50]){const lx=n===36||n===37?120:n===38||n===39||n===40||n===41?174:n===44||n===45?243:312;labels+=txt(lx+2,y[n]-4,`${c}${n}`,8,'#f7d77c',900);const z=state(n);if(z.k>=0){scoreLabels+=rect(x[n]-17,y[n]+3,15,12,'#365bb0','none',2)+txt(x[n]-13,y[n]+12,z.v[z.k],8);}}
+ for(const [from,to,slot] of edges.filter(e=>e[0]<10)){const v=state(to);if(v.v[slot]!=null){scoreLabels+=rect(101,Y[from]-12,15,12,'#365bb0','none',2)+txt(105,Y[from]-3,v.v[slot],8);}}
+ const final=state(50),center=y[50];
+ // Final connector goes to the exact vertical centre of the gold champion box.
+ lines+=`<path d="M${x[50]} ${center} H391" stroke="${final.w?'#e11d48':'#6a7884'}" stroke-width="${final.w?2.8:1.1}" fill="none"/>`;
+ const awards=rect(391,center-18,86,36,'url(#goldMetal)','#fff0a8',6)+txt(395,center-6,'🏆 優勝',9,'#251800',900)+txt(395,center+8,final.w||'',8,'#251800',900)+rect(391,center+25,86,36,'url(#silverMetal)','#f1f5f9',6)+txt(395,center+37,'🥈 準優勝',8,'#111827',900)+txt(395,center+51,final.l||'',8,'#111827',900);
+ const svg=`<svg viewBox="0 0 480 355" aria-label="${c}コートのトーナメント表" role="img"><defs><linearGradient id="blackMetal" x2="1" y2="1"><stop stop-color="#323b46"/><stop offset=".5" stop-color="#0d1117"/><stop offset="1" stop-color="#262e38"/></linearGradient><linearGradient id="goldMetal" x2="1" y2="1"><stop stop-color="#fff3ae"/><stop offset=".5" stop-color="#d8a21c"/><stop offset="1" stop-color="#93610c"/></linearGradient><linearGradient id="silverMetal" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#b7c1cd"/><stop offset="1" stop-color="#68788d"/></linearGradient></defs>${lines}${labels}${scoreLabels}${awards}</svg>`;
+ const titles={42:'5・7位への振り分け',43:'5・7位への振り分け',46:'9位決定戦',47:'7位決定戦',48:'5位決定戦',49:'3位決定戦'};
+ const cards=[42,43,46,47,48,49].map(n=>{const z=state(n);return `<div class="card4"><b>${c}${n}　${titles[n]}</b>${z.names.map((name,i)=>`<div class="row4"><span class="${z.w===name?'winner4':''}">${safe(name)}</span><span class="num4">${z.v[i]??'-'}</span></div>`).join('')}</div>`;}).join('');
+ return `<section class="gp4"><h3>${c==='A'?'GRAND PRIX':'CHALLENGE'} TOURNAMENT（${c}コート）</h3>${svg}<div class="lower"><h4>順位決定戦・振り分け戦</h4><div class="cards">${cards}</div></div></section>`;
 }
-async function update(){const host=document.getElementById('panel-tournament');if(!host)return;let rows=[];try{const cfg=window.GP_CONFIG?.supabase;if(cfg&&window.supabase){const sb=window.supabase.createClient(cfg.url,cfg.anonKey);const {data,error}=await sb.from('matches').select('*').eq('stage','tournament');if(error)throw error;rows=data||[];}}catch(e){console.warn('トーナメント取得',e);}host.innerHTML='<h2 class="section-heading">トーナメント表</h2>'+['A','B'].map(c=>bracket(c,rows.filter(r=>r.court===c))).join('');}
+async function update(){const host=document.getElementById('panel-tournament');if(!host)return;let data=[];try{const cfg=window.GP_CONFIG?.supabase;if(cfg&&window.supabase){const sb=window.supabase.createClient(cfg.url,cfg.anonKey);const result=await sb.from('matches').select('*').eq('stage','tournament');if(result.error)throw result.error;data=result.data||[];}}catch(e){console.warn(e);}host.innerHTML='<h2 class="section-heading">トーナメント表</h2>'+['A','B'].map(c=>draw(c,data.filter(r=>r.court===c))).join('');}
 let busy=false;document.addEventListener('click',e=>{if(e.target.closest('[data-tab="tournament"]')&&!busy){busy=true;setTimeout(()=>update().finally(()=>busy=false),0);}});
 })();
