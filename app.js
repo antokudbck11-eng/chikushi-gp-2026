@@ -217,6 +217,14 @@ const SCHEDULE_BY_COURT = {
   ]
 };
 
+  // First-round group is determined by the two participating teams, not by court.
+  const teamGroupMap = new Map((cfg.teams || []).map(t => [t.name, t.group]));
+  function actualLeagueGroup(m) {
+    if (m.stage !== "league1") return m.group_name;
+    const ga = teamGroupMap.get(m.team_a);
+    const gb = teamGroupMap.get(m.team_b);
+    return ga && ga === gb ? ga : m.group_name;
+  }
 const initialMatches = (["A", "B"]).flatMap((court) =>
   SCHEDULE_BY_COURT[court].map((d) => ({
     id: `M-${court}-${d.no}`,
@@ -952,7 +960,13 @@ async function load() {
       const { data } = await sb.from("matches").select("*").order("match_no", { ascending: true });
       if (data && data.length) {
         const map = new Map(data.map((r) => [r.id, r]));
-        matches = initialMatches.map((m) => ({ ...m, ...(map.get(m.id) || {}) }));
+        matches = initialMatches.map((m) => {
+            const stored = map.get(m.id) || {};
+            const merged = { ...m, ...stored };
+            // Ignore historical wrong group_name values in Supabase for league1.
+            if (merged.stage === "league1") merged.group_name = actualLeagueGroup(merged);
+            return merged;
+          });
       }
     }
   } catch (e) {}
