@@ -250,7 +250,6 @@ const tabs = ["results", "rules", "teams", "schedule", "league1", "league2", "to
 function switchTab(tab) {
   document.querySelectorAll(".bottom-nav .tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   tabs.forEach((t) => document.getElementById(`panel-${t}`)?.classList.toggle("hidden", t !== tab));
-  scheduleMatchNameFit();
 }
 document.querySelectorAll(".bottom-nav .tab").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
@@ -472,39 +471,28 @@ function fitMatchNames() {
   if (!ctx) return;
   document.querySelectorAll(".match-card .match-team-name").forEach(el => {
     const row = el.closest(".team-left");
-    const text = el.querySelector(".match-team-text");
-    if (!row || !text || !row.getClientRects().length || row.clientWidth < 30) return;
-    text.style.transform = "";
-    text.style.width = "";
-    el.style.width = "";
-    el.style.flex = "";
-    const siblings = [...row.children].filter(x => x !== el);
-    const gap = parseFloat(getComputedStyle(row).columnGap) || 2;
-    const badgesWidth = siblings.reduce((sum, x) => sum + x.getBoundingClientRect().width, 0);
-    const available = Math.max(8, row.clientWidth - badgesWidth - gap * siblings.length - 2);
-    const cs = getComputedStyle(text);
-    const size = parseFloat(cs.fontSize) || 11;
-    ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
-    const measured = Math.max(1, ctx.measureText(text.textContent || "").width + 2);
-    const width = Math.min(measured, available);
-    el.style.flex = `0 0 ${width}px`;
-    el.style.width = width + "px";
-    text.style.width = measured + "px";
-    text.style.transformOrigin = "left center";
-    text.style.transform = `scaleX(${Math.min(1,width/measured)})`;
+    if (!row) return;
+    el.style.cssText = "";
+    const others = [...row.children].filter(x => x !== el);
+    const gap = parseFloat(getComputedStyle(row).gap) || 2;
+    const available = Math.max(10, row.clientWidth - others.reduce((s,x)=>s+x.getBoundingClientRect().width,0) - gap * others.length - 2);
+    const cs = getComputedStyle(row);
+    let size = parseFloat(cs.fontSize) || 13;
+    const measure = () => { ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`; return ctx.measureText(el.textContent).width; };
+    let width = measure();
+    while (size > 8 && width > available) { size -= .5; width = measure(); }
+    el.style.fontSize = size + "px";
+    el.style.letterSpacing = "-.06em";
+    // zoom reduces both the drawn text AND its occupied layout width,
+    // keeping the prefecture badge immediately after the team name.
+    const ratio = Math.min(1, available / Math.max(1,width));
+    el.style.zoom = Math.max(.25,ratio);
+    el.style.flex = "0 0 auto";
+    el.style.width = "max-content";
+    el.style.maxWidth = "none";
   });
 }
-let fitScheduled = false;
-function scheduleMatchNameFit() {
-  if (fitScheduled) return;
-  fitScheduled = true;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    fitScheduled = false;
-    fitMatchNames();
-  }));
-}
-window.addEventListener("resize", scheduleMatchNameFit);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleMatchNameFit(); });
+window.addEventListener("resize", () => requestAnimationFrame(fitMatchNames));
 function cardHtml(m, cls) {
   const done = m.status === "done" && m.score_a != null && m.score_b != null;
   const aWin = done && m.score_a > m.score_b;
@@ -518,11 +506,11 @@ function cardHtml(m, cls) {
         <span class="match-status status-${displayStatus.cls}">${displayStatus.text}</span>
       </div>
       <div class="team-line">
-        <div class="team-left"><span class="match-team-name"><span class="match-team-text">${m.team_a}</span></span>${prefBadge(m.team_a)}${aWin ? `<span class="win-badge" aria-label="勝利">Win</span>` : ""}</div>
+        <div class="team-left"><span class="match-team-name">${m.team_a}</span>${prefBadge(m.team_a)}${aWin ? `<span class="win-badge" aria-label="勝利">Win</span>` : ""}</div>
         <span class="score-num ${aWin ? "win" : ""}">${m.score_a ?? "-"}</span>
       </div>
       <div class="team-line">
-        <div class="team-left"><span class="match-team-name"><span class="match-team-text">${m.team_b}</span></span>${prefBadge(m.team_b)}${bWin ? `<span class="win-badge" aria-label="勝利">Win</span>` : ""}</div>
+        <div class="team-left"><span class="match-team-name">${m.team_b}</span>${prefBadge(m.team_b)}${bWin ? `<span class="win-badge" aria-label="勝利">Win</span>` : ""}</div>
         <span class="score-num ${bWin ? "win" : ""}">${m.score_b ?? "-"}</span>
       </div>
     </div>
@@ -963,7 +951,7 @@ function renderAll() {
   renderRules();
   renderTeams();
   renderAdmin();
-  scheduleMatchNameFit();
+  requestAnimationFrame(fitMatchNames);
 }
 
 async function load() {
