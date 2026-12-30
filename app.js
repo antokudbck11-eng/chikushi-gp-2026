@@ -459,34 +459,29 @@ function visibleMatchStatus(m) {
   return next ? { text: "Live", cls: "live" } : { text: "予定", cls: "scheduled" };
 }
 function fitMatchNames() {
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) return;
   document.querySelectorAll(".match-card .match-team-name").forEach(el => {
     const row = el.closest(".team-left");
-    if (!row || !ctx) return;
+    if (!row) return;
     el.style.cssText = "";
     const others = [...row.children].filter(x => x !== el);
-    const gap = parseFloat(getComputedStyle(row).columnGap) || 2;
-    const available = Math.max(12, row.clientWidth - others.reduce((s,x)=>s+x.getBoundingClientRect().width,0) - gap*others.length - 2);
-    const style = getComputedStyle(row);
-    let size = parseFloat(style.fontSize) || 13;
-    ctx.font = `${style.fontWeight} ${size}px ${style.fontFamily}`;
-    let textWidth = ctx.measureText(el.textContent).width;
-    while (size > 8 && textWidth > available) {
-      size -= .5;
-      ctx.font = `${style.fontWeight} ${size}px ${style.fontFamily}`;
-      textWidth = ctx.measureText(el.textContent).width;
-    }
-    el.style.fontSize = `${size}px`;
+    const gap = parseFloat(getComputedStyle(row).gap) || 2;
+    const available = Math.max(10, row.clientWidth - others.reduce((s,x)=>s+x.getBoundingClientRect().width,0) - gap * others.length - 2);
+    const cs = getComputedStyle(row);
+    let size = parseFloat(cs.fontSize) || 13;
+    const measure = () => { ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`; return ctx.measureText(el.textContent).width; };
+    let width = measure();
+    while (size > 8 && width > available) { size -= .5; width = measure(); }
+    el.style.fontSize = size + "px";
     el.style.letterSpacing = "-.06em";
-    el.style.flex = `0 0 ${available}px`;
-    el.style.width = `${available}px`;
-    el.style.maxWidth = `${available}px`;
-    if (textWidth > available) {
-      el.style.fontStretch = "condensed";
-      el.style.transformOrigin = "left center";
-      el.style.transform = `scaleX(${Math.max(.3, available / textWidth)})`;
-    }
+    // zoom reduces both the drawn text AND its occupied layout width,
+    // keeping the prefecture badge immediately after the team name.
+    const ratio = Math.min(1, available / Math.max(1,width));
+    el.style.zoom = Math.max(.25,ratio);
+    el.style.flex = "0 0 auto";
+    el.style.width = "max-content";
+    el.style.maxWidth = "none";
   });
 }
 window.addEventListener("resize", () => requestAnimationFrame(fitMatchNames));
