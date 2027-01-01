@@ -804,8 +804,8 @@ function ceremonyCardHtml(ev, activeCourt) {
   const courtDetail = hasCourts
     ? `
       <div style="display:grid;grid-template-columns:${activeCourt ? "1fr" : "1fr 1fr"};gap:8px;margin-top:6px;font-size:12px;">
-        ${activeCourt !== "B" && ev.courtA ? `<div class="card" style="padding:8px 10px;border-left:4px solid #e11d48;"><b>Aコート：</b>${ev.courtA}</div>` : ""}
-        ${activeCourt !== "A" && ev.courtB ? `<div class="card" style="padding:8px 10px;border-left:4px solid #22c55e;"><b>Bコート：</b>${ev.courtB}</div>` : ""}
+        ${activeCourt !== "B" && ev.courtA ? `<div class="card" style="padding:8px 10px;border-left:4px solid var(--court-a);"><b>Aコート：</b>${ev.courtA}</div>` : ""}
+        ${activeCourt !== "A" && ev.courtB ? `<div class="card" style="padding:8px 10px;border-left:4px solid var(--court-b);"><b>Bコート：</b>${ev.courtB}</div>` : ""}
       </div>
     `
     : "";
@@ -1656,8 +1656,8 @@ const style=document.createElement('style');style.textContent=`
 .gp5 .below5 h4{font-size:12px;color:#f3d383;margin:0 0 7px}
 .gp5 .cards5{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px}
 .gp5 .card5{padding:8px 10px;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:var(--card-shadow);color:var(--text)}
-.gp5 .card5:not(.court-b){border-left:4px solid #e11d48}
-.gp5 .card5.court-b{border-left:4px solid #22c55e}
+.gp5 .card5:not(.court-b){border-left:4px solid var(--court-a)}
+.gp5 .card5.court-b{border-left:4px solid var(--court-b)}
 .gp5 .card5 .chip-row{margin-bottom:5px}
 .gp5 .card5-title{flex:1 1 auto;min-width:0;font-weight:700}
 .gp5 .card5 .team-line{gap:6px;padding:4px 0;border-bottom:1px solid var(--border)}
