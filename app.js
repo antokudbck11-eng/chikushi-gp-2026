@@ -290,6 +290,9 @@ const initialMatches = (["A", "B"]).flatMap((court) =>
     team_b: d.b,
     score_a: null,
     score_b: null,
+    score_5m_a: null,
+    score_5m_b: null,
+    is_vpoint: false,
     status: "scheduled"
   }))
 );
@@ -304,7 +307,9 @@ function testScore(m) {
 }
 function testFinish(m) {
   const [a,b] = testScore(m);
-  m.score_a = a; m.score_b = b; m.status = "done";
+  m.score_a = a; m.score_b = b;
+  m.score_5m_a = a; m.score_5m_b = b;
+  m.is_vpoint = false; m.status = "done";
 }
 function testRanking(group, rank) {
   const names = (cfg.teams || []).filter(t => t.group === group).map(t => t.name);
@@ -355,6 +360,12 @@ function toggleTestMode(on){
 let teamFilter = "";
 let courtFilter = "";
 let adminUnlocked = false;
+let adminStageFilter = "league1";
+let adminCourtFilter = "A";
+let adminGroupFilter = "";
+let adminStatusFilter = "incomplete";
+let adminEditMatchId = null;
+let adminStatusNotice = "";
 
 const tabs = ["results", "rules", "teams", "schedule", "league1", "league2", "tournament", "game", "admin"];
 function switchTab(tab) {
@@ -686,6 +697,29 @@ function fitLeagueTableNames() {
     fitLabelToWidth(el, available, ctx, true);
   });
 }
+function isVpointMatch(match) {
+  return match.stage === "tournament" && match.is_vpoint === true;
+}
+function regulationScore(match, side) {
+  return match[`score_5m_${side}`] ?? match[`score_${side}`] ?? null;
+}
+function scoreContent(match, side, vpointFirst = true) {
+  const regular = regulationScore(match, side);
+  if (!isVpointMatch(match)) return regular ?? "-";
+  const vpoint = match[`score_${side}`] ?? "-";
+  const regularPart = `<span class="regulation-score">${regular ?? "-"}</span>`;
+  const vpointPart = `<span class="vpoint-score-group"><span class="vpoint-badge" aria-label="Vポイント">V</span><span class="vpoint-score">${vpoint}</span></span>`;
+  return vpointFirst ? `${vpointPart}${regularPart}` : `${regularPart}${vpointPart}`;
+}
+function scoreCell(match, side, isWinner, vpointFirst = true) {
+  const vpoint = isVpointMatch(match);
+  const regulation = regulationScore(match, side);
+  const finalScore = match[`score_${side}`] ?? regulation;
+  const label = vpoint
+    ? `5分終了時 ${regulation ?? "-"}、Vポイント ${finalScore ?? "-"}`
+    : `${finalScore ?? "-"}`;
+  return `<span class="score-num ${isWinner ? "win" : ""} ${vpoint ? "has-vpoint" : ""}"${vpoint ? ` aria-label="${label}"` : ""}>${scoreContent(match, side, vpointFirst)}</span>`;
+}
 function cardHtml(m, cls) {
   const done = m.status === "done" && m.score_a != null && m.score_b != null;
   const aWin = done && m.score_a > m.score_b;
@@ -700,11 +734,11 @@ function cardHtml(m, cls) {
       </div>
       <div class="team-line">
         <div class="team-left">${prefBadge(m.team_a)}<span class="match-team-name">${m.team_a}</span>${aWin ? `<span class="win-badge" aria-label="勝利">Win</span>` : ""}</div>
-        <span class="score-num ${aWin ? "win" : ""}">${m.score_a ?? "-"}</span>
+        ${scoreCell(m, "a", aWin)}
       </div>
       <div class="team-line">
         <div class="team-left">${prefBadge(m.team_b)}<span class="match-team-name">${m.team_b}</span>${bWin ? `<span class="win-badge" aria-label="勝利">Win</span>` : ""}</div>
-        <span class="score-num ${bWin ? "win" : ""}">${m.score_b ?? "-"}</span>
+        ${scoreCell(m, "b", bWin)}
       </div>
     </div>
   `;
@@ -952,11 +986,11 @@ function renderTournamentBracket() {
           <div class="tb-code">${codePrefix}${m.match_no}（${m.time}）</div>
           <div class="tb-row ${winA ? "is-win" : ""}">
             <span class="tb-team">${m.team_a}</span>
-            <span class="tb-score ${winA ? "win" : ""}">${m.score_a ?? "-"}</span>
+            <span class="tb-score ${winA ? "win" : ""} ${isVpointMatch(m) ? "has-vpoint" : ""}">${scoreContent(m, "a", false)}</span>
           </div>
           <div class="tb-row ${winB ? "is-win" : ""}">
             <span class="tb-team">${m.team_b}</span>
-            <span class="tb-score ${winB ? "win" : ""}">${m.score_b ?? "-"}</span>
+            <span class="tb-score ${winB ? "win" : ""} ${isVpointMatch(m) ? "has-vpoint" : ""}">${scoreContent(m, "b", false)}</span>
           </div>
         </div>
       `;
@@ -1119,61 +1153,260 @@ function renderAdmin() {
     });
     return;
   }
-  const opts = matches.map((m) => `<option value="${m.id}">${m.court}コート 第${m.match_no}試合 ${m.team_a} vs ${m.team_b}</option>`).join("");
+  const htmlEscape = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+  const stageLabels = { league1: "1次リーグ", league2: "2次リーグ", tournament: "トーナメント" };
+  const stageMatches = matches.filter((m) => m.stage === adminStageFilter && m.court === adminCourtFilter);
+  const groups = [...new Set(stageMatches.map((m) => m.group_name).filter(Boolean))];
+  if (adminGroupFilter && !groups.includes(adminGroupFilter)) adminGroupFilter = "";
+  const visibleMatches = stageMatches
+    .filter((m) => !adminGroupFilter || m.group_name === adminGroupFilter)
+    .filter((m) => adminStatusFilter === "all" || m.status !== "done" || m.score_a == null || m.score_b == null);
+  const tabButton = (kind, value, label, active) =>
+    `<button class="admin-filter-tab ${active ? "active" : ""}" type="button" data-admin-${kind}="${value}" aria-pressed="${active}">${label}</button>`;
+  const scoreInput = (id, label, value) => `
+    <label class="admin-score-control">
+      <span>${label}</span>
+      <div class="admin-score-stepper">
+        <button type="button" data-adjust-score="${id}" data-delta="-1" aria-label="${label}を1減らす">−</button>
+        <input id="${id}" type="number" min="0" max="12" step="1" inputmode="numeric" value="${value ?? ""}" aria-label="${label}">
+        <button type="button" data-adjust-score="${id}" data-delta="1" aria-label="${label}を1増やす">＋</button>
+      </div>
+    </label>`;
+  const listHtml = visibleMatches.map((m) => `
+    <article class="admin-match-card">
+      <div class="admin-match-heading">
+        <span class="admin-court-chip court-${m.court.toLowerCase()}">${m.court}コート</span>
+        <span>${m.time}</span>
+        <strong>第${m.match_no}試合</strong>
+        <span class="admin-match-group">${htmlEscape(m.group_name || "")}</span>
+        <span class="admin-match-status status-${m.status}">${m.status === "done" ? "終了" : m.status === "live" ? "LIVE" : "予定"}</span>
+      </div>
+      <div class="admin-match-teams">
+        <div>${prefBadge(m.team_a)}<strong>${htmlEscape(m.team_a)}</strong>${scoreCell(m, "a", false)}</div>
+        <div>${prefBadge(m.team_b)}<strong>${htmlEscape(m.team_b)}</strong>${scoreCell(m, "b", false)}</div>
+      </div>
+      <button class="admin-edit-match" type="button" data-edit-match="${htmlEscape(m.id)}">入力・編集</button>
+    </article>`).join("");
+  const matchToEdit = matches.find((m) => m.id === adminEditMatchId);
+  const modal = matchToEdit ? (() => {
+    const isTournament = matchToEdit.stage === "tournament";
+    const regulationA = matchToEdit.score_5m_a ?? matchToEdit.score_a;
+    const regulationB = matchToEdit.score_5m_b ?? matchToEdit.score_b;
+    const finalA = matchToEdit.is_vpoint ? matchToEdit.score_a : regulationA;
+    const finalB = matchToEdit.is_vpoint ? matchToEdit.score_b : regulationB;
+    const statusLabel = { scheduled: "予定", live: "LIVE", done: "終了" };
+    return `
+      <div class="admin-score-backdrop" data-close-modal>
+        <section class="admin-score-modal" role="dialog" aria-modal="true" aria-labelledby="admin-score-title">
+          <button class="admin-modal-close" type="button" data-close-modal aria-label="閉じる">×</button>
+          <p class="admin-modal-eyebrow">管理者スコア編集（${htmlEscape(stageLabels[matchToEdit.stage])}）</p>
+          <h3 id="admin-score-title">${matchToEdit.court}コート 第${matchToEdit.match_no}試合</h3>
+          <p class="admin-modal-matchup">${htmlEscape(matchToEdit.team_a)} <span>vs</span> ${htmlEscape(matchToEdit.team_b)}</p>
+          <div class="admin-score-section">
+            <h4>5分終了時スコア</h4>
+            <div class="admin-score-pair">
+              ${scoreInput("admin-reg-a", htmlEscape(matchToEdit.team_a), regulationA)}
+              ${scoreInput("admin-reg-b", htmlEscape(matchToEdit.team_b), regulationB)}
+            </div>
+          </div>
+          ${isTournament ? `
+            <div class="admin-score-section">
+              <h4>試合終了時スコア</h4>
+              <div class="admin-score-pair">
+                ${scoreInput("admin-final-a", htmlEscape(matchToEdit.team_a), finalA)}
+                ${scoreInput("admin-final-b", htmlEscape(matchToEdit.team_b), finalB)}
+              </div>
+            </div>
+            <label class="admin-vpoint-toggle"><input id="admin-vpoint" type="checkbox" ${matchToEdit.is_vpoint ? "checked" : ""}> <span>Vポイント決着</span></label>
+          ` : ""}
+          <div class="admin-score-section">
+            <h4>試合ステータス</h4>
+            <input id="admin-match-status" type="hidden" value="${matchToEdit.status}">
+            <div class="admin-status-tabs">
+              ${Object.entries(statusLabel).map(([value, label]) => `<button type="button" data-match-status="${value}" class="${matchToEdit.status === value ? "active" : ""}">${label}</button>`).join("")}
+            </div>
+          </div>
+          <p class="admin-modal-error" role="status"></p>
+          <div class="admin-modal-actions">
+            <button class="admin-cancel-button" type="button" data-close-modal>キャンセル</button>
+            <button id="admin-save-match" class="primary-btn" type="button" ${testMode ? "disabled" : ""}>✓ 保存して反映</button>
+          </div>
+        </section>
+      </div>`;
+  })() : "";
   el.innerHTML = `
     <div class="card">
       <h2 class="section-heading">管理画面（スコア入力・同期）</h2>
-        <div style="padding:12px;border:2px solid #d7ad45;border-radius:10px;margin-bottom:12px">
-          <strong>🧪 動作テスト（本番DBには保存しません）</strong>
-          <p>全100試合に仮の得点を設定して、順位と勝ち上がりを確認できます。</p>
-          <button id="test-start" class="primary-btn" type="button" ${testMode?'disabled':''}>テスト開始</button>
-                      <button id="test-results" type="button" ${testMode?'':'disabled'}>テスト結果を確認</button>
-            <button id="test-end" type="button" ${testMode?'':'disabled'}>テスト終了</button>
-            <p role="status">${testMode?"🧪 テスト中：仮データは本番に保存されません":"テスト未開始"}</p>
-        </div>
-      <div class="admin-grid">
-        <select id="m-select">${opts}</select>
-        <input id="score-a" type="number" min="0" max="20" placeholder="A側 内野">
-        <input id="score-b" type="number" min="0" max="20" placeholder="B側 内野">
-        <select id="m-status"><option value="scheduled">scheduled</option><option value="live">live</option><option value="done" selected>done</option></select>
+      <div class="admin-test-tools">
+        <strong>🧪 動作テスト（本番DBには保存しません）</strong>
+        <p>全100試合に仮の得点を設定して、順位と勝ち上がりを確認できます。</p>
+        <button id="test-start" class="primary-btn" type="button" ${testMode ? "disabled" : ""}>テスト開始</button>
+        <button id="test-results" type="button" ${testMode ? "" : "disabled"}>テスト結果を確認</button>
+        <button id="test-end" type="button" ${testMode ? "" : "disabled"}>テスト終了</button>
+        <p role="status">${testMode ? "🧪 テスト中：仮データは本番に保存されません" : "テスト未開始"}</p>
       </div>
-      <div class="toolbar"><button id="save-match" class="primary-btn" type="button">スコア保存（Supabase同期）</button></div>
-      <p id="admin-status" class="muted"></p>
+      <div class="admin-filter-section">
+        <div class="admin-filter-row" aria-label="試合ステージ">
+          ${tabButton("stage", "league1", "1次リーグ", adminStageFilter === "league1")}
+          ${tabButton("stage", "league2", "2次リーグ", adminStageFilter === "league2")}
+          ${tabButton("stage", "tournament", "トーナメント", adminStageFilter === "tournament")}
+        </div>
+        <div class="admin-filter-row" aria-label="コート">
+          ${tabButton("court", "A", "Aコート", adminCourtFilter === "A")}
+          ${tabButton("court", "B", "Bコート", adminCourtFilter === "B")}
+        </div>
+        <div class="admin-filter-row admin-filter-secondary">
+          ${tabButton("status-filter", "incomplete", "未完了のみ", adminStatusFilter === "incomplete")}
+          ${tabButton("status-filter", "all", "全試合", adminStatusFilter === "all")}
+          <label class="admin-group-select">グループ
+            <select id="admin-group-filter">
+              <option value="">すべて</option>
+              ${groups.map((group) => `<option value="${htmlEscape(group)}" ${adminGroupFilter === group ? "selected" : ""}>${htmlEscape(group)}</option>`).join("")}
+            </select>
+          </label>
+        </div>
+      </div>
+      <p id="admin-status" class="admin-save-status" role="status">${htmlEscape(adminStatusNotice || "")}</p>
+      <div class="admin-match-list">
+        ${listHtml || `<p class="muted admin-empty-list">該当する試合はありません。</p>`}
+      </div>
     </div>
+    ${modal}
   `;
-    el.querySelector("#test-start")?.addEventListener("click", () => {
-      try { toggleTestMode(true); }
-      catch (e) { console.error("テスト開始エラー", e); alert("テスト開始に失敗しました: " + e.message); }
-    });
-    el.querySelector("#test-results")?.addEventListener("click", () => {
-      if (!testMode) return;
-      document.querySelector('[data-tab="results"]')?.click();
-    });
-    el.querySelector("#test-end")?.addEventListener("click", () => {
-      try { toggleTestMode(false); }
-      catch (e) { console.error("テスト終了エラー", e); alert("テスト終了に失敗しました: " + e.message); }
-    });
-    if (testMode) {
-      const save = el.querySelector("#save-match");
-      if (save) { save.disabled = true; save.title = "テスト中は本番への保存を禁止しています"; }
+  el.querySelector("#test-start")?.addEventListener("click", () => {
+    try { toggleTestMode(true); }
+    catch (e) { console.error("テスト開始エラー", e); alert("テスト開始に失敗しました: " + e.message); }
+  });
+  el.querySelector("#test-results")?.addEventListener("click", () => {
+    if (testMode) document.querySelector('[data-tab="results"]')?.click();
+  });
+  el.querySelector("#test-end")?.addEventListener("click", () => {
+    try { toggleTestMode(false); }
+    catch (e) { console.error("テスト終了エラー", e); alert("テスト終了に失敗しました: " + e.message); }
+  });
+  el.querySelectorAll("[data-admin-stage]").forEach((button) => button.addEventListener("click", () => {
+    adminStageFilter = button.dataset.adminStage;
+    adminGroupFilter = "";
+    adminEditMatchId = null;
+    renderAdmin();
+  }));
+  el.querySelectorAll("[data-admin-court]").forEach((button) => button.addEventListener("click", () => {
+    adminCourtFilter = button.dataset.adminCourt;
+    adminGroupFilter = "";
+    adminEditMatchId = null;
+    renderAdmin();
+  }));
+  el.querySelectorAll("[data-admin-status-filter]").forEach((button) => button.addEventListener("click", () => {
+    adminStatusFilter = button.dataset.adminStatusFilter;
+    adminEditMatchId = null;
+    renderAdmin();
+  }));
+  el.querySelector("#admin-group-filter")?.addEventListener("change", (event) => {
+    adminGroupFilter = event.target.value;
+    renderAdmin();
+  });
+  el.querySelectorAll("[data-edit-match]").forEach((button) => button.addEventListener("click", () => {
+    adminEditMatchId = button.dataset.editMatch;
+    adminStatusNotice = "";
+    renderAdmin();
+  }));
+  el.querySelectorAll("[data-close-modal]").forEach((button) => button.addEventListener("click", (event) => {
+    if (event.target === event.currentTarget || event.currentTarget.tagName === "BUTTON") {
+      adminEditMatchId = null;
+      renderAdmin();
     }
-  el.querySelector("#save-match")?.addEventListener("click", async () => {
-      if (testMode) { alert("テスト中は保存できません"); return; }
-    const id = el.querySelector("#m-select").value;
-    const scoreA = el.querySelector("#score-a").value === "" ? null : Number(el.querySelector("#score-a").value);
-    const scoreB = el.querySelector("#score-b").value === "" ? null : Number(el.querySelector("#score-b").value);
-    const status = el.querySelector("#m-status").value;
-    const target = matches.find((m) => m.id === id);
-    if (target) { target.score_a = scoreA; target.score_b = scoreB; target.status = status; }
-    if (sb && target) {
-      const { error } = await sb.from("matches").upsert({
-        id: target.id, stage: target.stage, group_name: target.group_name, court: target.court,
-        match_no: target.match_no, team_a: target.team_a, team_b: target.team_b,
-        score_a: scoreA, score_b: scoreB, status, updated_at: new Date().toISOString()
-      });
-      el.querySelector("#admin-status").textContent = error ? `保存エラー: ${error.message}` : "保存しました";
+  }));
+  el.querySelectorAll("[data-match-status]").forEach((button) => button.addEventListener("click", () => {
+    el.querySelector("#admin-match-status").value = button.dataset.matchStatus;
+    el.querySelectorAll("[data-match-status]").forEach((tab) => tab.classList.toggle("active", tab === button));
+  }));
+  const vpointToggle = el.querySelector("#admin-vpoint");
+  if (vpointToggle) {
+    const regularA = el.querySelector("#admin-reg-a");
+    const regularB = el.querySelector("#admin-reg-b");
+    const finalA = el.querySelector("#admin-final-a");
+    const finalB = el.querySelector("#admin-final-b");
+    const syncFinalScores = () => {
+      const enabled = vpointToggle.checked;
+      finalA.disabled = !enabled;
+      finalB.disabled = !enabled;
+      if (!enabled) { finalA.value = regularA.value; finalB.value = regularB.value; }
+    };
+    vpointToggle.addEventListener("change", syncFinalScores);
+    [regularA, regularB].forEach((input) => input.addEventListener("input", () => {
+      if (!vpointToggle.checked) syncFinalScores();
+    }));
+    syncFinalScores();
+  }
+  el.querySelectorAll("[data-adjust-score]").forEach((button) => button.addEventListener("click", () => {
+    const input = el.querySelector(`#${button.dataset.adjustScore}`);
+    if (!input || input.disabled) return;
+    input.value = Math.max(0, Math.min(12, (Number(input.value) || 0) + Number(button.dataset.delta)));
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }));
+  el.querySelector("#admin-save-match")?.addEventListener("click", async () => {
+    const modalError = el.querySelector(".admin-modal-error");
+    const fail = (message) => { modalError.textContent = message; };
+    if (testMode) { fail("テスト中のため保存できません。"); return; }
+    const target = matches.find((m) => m.id === adminEditMatchId);
+    if (!target) { fail("対象の試合が見つかりません。"); return; }
+    if (!sb) { fail("Supabaseに接続できないため保存できません。"); return; }
+    const readScore = (id) => {
+      const raw = el.querySelector(`#${id}`).value.trim();
+      return raw === "" ? null : Number(raw);
+    };
+    const regulationA = readScore("admin-reg-a");
+    const regulationB = readScore("admin-reg-b");
+    const isVpoint = target.stage === "tournament" && !!el.querySelector("#admin-vpoint")?.checked;
+    const finalA = isVpoint ? readScore("admin-final-a") : regulationA;
+    const finalB = isVpoint ? readScore("admin-final-b") : regulationB;
+    const status = el.querySelector("#admin-match-status").value;
+    const values = [regulationA, regulationB, finalA, finalB].filter((value) => value != null);
+    if (values.some((value) => !Number.isInteger(value) || value < 0 || value > 12)) {
+      fail("得点は0〜12の整数で入力してください。"); return;
     }
-    renderAll();
+    if ([[regulationA, regulationB], [finalA, finalB]].some(([a, b]) =>
+      (a === 12 && b !== 0) || (b === 12 && a !== 0))) {
+      fail("12点は相手の内野が0人の場合のみ入力できます。"); return;
+    }
+    if (status === "done" && (regulationA == null || regulationB == null)) {
+      fail("試合終了にするには5分終了時の両チームの得点を入力してください。"); return;
+    }
+    if (isVpoint && (regulationA == null || regulationB == null || regulationA !== regulationB)) {
+      fail("Vポイント決着は5分終了時が同点の場合に選択してください。"); return;
+    }
+    if (isVpoint && status === "scheduled") {
+      fail("Vポイント中の試合は「LIVE」または「終了」にしてください。"); return;
+    }
+    if (isVpoint && status === "done" && (finalA == null || finalB == null || finalA === finalB)) {
+      fail("試合終了時はVポイントの勝敗が決まった得点を入力してください。"); return;
+    }
+    if (target.stage === "tournament" && status === "done" && !isVpoint && regulationA === regulationB) {
+      fail("5分終了時が同点の場合はVポイント決着を選択してください。"); return;
+    }
+    const payload = {
+      id: target.id, stage: target.stage, group_name: target.group_name, court: target.court,
+      match_no: target.match_no, team_a: target.team_a, team_b: target.team_b,
+      score_a: finalA, score_b: finalB, score_5m_a: regulationA, score_5m_b: regulationB,
+      is_vpoint: isVpoint, status, updated_at: new Date().toISOString()
+    };
+    const saveButton = el.querySelector("#admin-save-match");
+    saveButton.disabled = true;
+    saveButton.textContent = "保存中...";
+    try {
+      const { error } = await sb.from("matches").upsert(payload);
+      if (error) throw error;
+      Object.assign(target, payload);
+      adminEditMatchId = null;
+      adminStatusNotice = `${target.court}コート 第${target.match_no}試合を保存しました。`;
+      renderAll();
+    } catch (error) {
+      saveButton.disabled = false;
+      saveButton.textContent = "✓ 保存して反映";
+      fail(`保存エラー: ${error.message}`);
+    }
   });
 }
 
@@ -1267,7 +1500,7 @@ const seeds={A:['1位ー1','3位ー2','4位ー1','2位ー1','1位ー4','1位ー3
 function make(c,rows){
  const seedLabels=seeds[c],seedTeams=seedLabels.map(label=>window.GP_SEED_MAP?.[label]||''),S=seedLabels.map((label,i)=>seedTeams[i]||label),match=new Map(rows.map(r=>[+r.match_no,r]));
  const defs={36:[S[1],S[2]],37:[S[7],S[8]],38:[S[3],S[4]],39:[S[5],S[6]],40:[S[0],`${c}36勝者`],41:[`${c}37勝者`,S[9]],42:[`${c}40敗者`,`${c}38敗者`],43:[`${c}39敗者`,`${c}41敗者`],44:[`${c}40勝者`,`${c}38勝者`],45:[`${c}39勝者`,`${c}41勝者`],46:[`${c}36敗者`,`${c}37敗者`],47:[`${c}42敗者`,`${c}43敗者`],48:[`${c}42勝者`,`${c}43勝者`],49:[`${c}44敗者`,`${c}45敗者`],50:[`${c}44勝者`,`${c}45勝者`]};
- const memo=new Map();function result(n){if(memo.has(n))return memo.get(n);const r=match.get(n);const names=defs[n].map(s=>{const a=s.match(/^[AB](\d+)(勝者|敗者)$/);if(!a)return s;const p=result(+a[1]);return (a[2]==='勝者'?p.win:p.lose)||s;});const done=r?.status==='done'&&r.score_a!=null&&r.score_b!=null;const scores=done?[+r.score_a,+r.score_b]:[null,null];const k=done&&scores[0]!==scores[1]?(scores[0]>scores[1]?0:1):-1;const v={names,scores,k,win:k<0?null:names[k],lose:k<0?null:names[1-k]};memo.set(n,v);return v;}
+ const memo=new Map();function result(n){if(memo.has(n))return memo.get(n);const r=match.get(n);const names=defs[n].map(s=>{const a=s.match(/^[AB](\d+)(勝者|敗者)$/);if(!a)return s;const p=result(+a[1]);return (a[2]==='勝者'?p.win:p.lose)||s;});const done=r?.status==='done'&&r.score_a!=null&&r.score_b!=null;const scores=done?[+r.score_a,+r.score_b]:[null,null];const regulationScores=done?[+(r.score_5m_a??r.score_a),+(r.score_5m_b??r.score_b)]:[null,null];const isVpoint=done&&r.is_vpoint===true;const k=done&&scores[0]!==scores[1]?(scores[0]>scores[1]?0:1):-1;const v={names,scores,regulationScores,isVpoint,k,win:k<0?null:names[k],lose:k<0?null:names[1-k]};memo.set(n,v);return v;}
  Object.keys(defs).forEach(n=>result(+n));
  // Compact: 390px total width, 10 seed slots at 34px vertical intervals.
  const Y=Array.from({length:10},(_,i)=>16+i*34),avg=(a,b)=>(a+b)/2;
@@ -1320,8 +1553,14 @@ function make(c,rows){
    for(let side=0;side<2;side++) if(v.scores[side]!=null){
      const sy=y[n]+(side===0?-15:3);
      const scoreX=X[n]+3;
-     nums+=`<rect data-score-match="${n}" data-score-side="${side}" x="${scoreX}" y="${sy}" width="14" height="11" rx="2" fill="#355eb5"/>`;
-     nums+=`<text data-score-match="${n}" data-score-side="${side}" x="${scoreX+4}" y="${sy+8}" fill="#fff" font-size="7" font-weight="700">${esc(v.scores[side])}</text>`;
+     const regulation=v.regulationScores[side]??v.scores[side];
+     nums+=`<rect data-score-match="${n}" data-score-side="${side}" data-score-role="regulation" x="${scoreX}" y="${sy}" width="14" height="11" rx="2" fill="#355eb5"/>`;
+     nums+=`<text data-score-match="${n}" data-score-side="${side}" data-score-role="regulation-label" x="${scoreX+4}" y="${sy+8}" fill="#fff" font-size="7" font-weight="700">${esc(regulation)}</text>`;
+     if(v.isVpoint){
+      nums+=`<rect data-score-match="${n}" data-score-side="${side}" data-score-role="vpoint-badge" x="${scoreX+15}" y="${sy+1}" width="7" height="7" rx="3.5" fill="url(#vpointMetal)"/>`;
+      nums+=`<text data-score-match="${n}" data-score-side="${side}" data-score-role="vpoint-label" x="${scoreX+18.5}" y="${sy+6.3}" text-anchor="middle" fill="#fff" font-size="4.5" font-weight="900">V</text>`;
+      nums+=`<text data-score-match="${n}" data-score-side="${side}" data-score-role="vpoint-score" x="${scoreX+23}" y="${sy+8}" fill="#fff" font-size="6" font-weight="700">${esc(v.scores[side])}</text>`;
+     }
    }
  }
  
@@ -1330,13 +1569,14 @@ function make(c,rows){
  nodes+=R(319,cy-18,70,36,'url(#metalGold)','#fef08a',5)+T(323,cy-6,'🏆 優勝',8,'#231500',900)+bracketIdentity(final.win,218,cy+9,88,8,7,'#000');
  nodes+=R(319,cy+25,70,24,'url(#metalSilver)','#f8fafc',5)+T(323,cy+34,'🥈 準優勝',7,'#111827',900)+bracketIdentity(final.lose,218,cy+46,88,8,7,'#000');
  const prefGradients=Object.values(TOURNAMENT_PREF_STYLES).map(p=>`<linearGradient id="gp-pref-${p.id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${p.colors[0]}"/><stop offset=".48" stop-color="${p.colors[1]}"/><stop offset="1" stop-color="${p.colors[2]}"/></linearGradient>`).join('');
- const svg=`<svg viewBox="0 0 390 342" role="img" aria-label="${c}コート勝ち上がり表"><defs>${prefGradients}<linearGradient id="metalBlack" x2="1" y2="1"><stop stop-color="#303c49"/><stop offset=".5" stop-color="#0a0e13"/><stop offset="1" stop-color="#28313d"/></linearGradient><linearGradient id="metalGold" x2="1" y2="1"><stop stop-color="#fff3ae"/><stop offset=".5" stop-color="#dda91f"/><stop offset="1" stop-color="#91610c"/></linearGradient><linearGradient id="metalSilver" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#b7c1cd"/><stop offset="1" stop-color="#68788d"/></linearGradient></defs>${grey}${red}${nodes}${nums}</svg>`;
+ const svg=`<svg viewBox="0 0 390 342" role="img" aria-label="${c}コート勝ち上がり表"><defs>${prefGradients}<linearGradient id="metalBlack" x2="1" y2="1"><stop stop-color="#303c49"/><stop offset=".5" stop-color="#0a0e13"/><stop offset="1" stop-color="#28313d"/></linearGradient><linearGradient id="metalGold" x2="1" y2="1"><stop stop-color="#fff3ae"/><stop offset=".5" stop-color="#dda91f"/><stop offset="1" stop-color="#91610c"/></linearGradient><linearGradient id="metalSilver" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#b7c1cd"/><stop offset="1" stop-color="#68788d"/></linearGradient><linearGradient id="vpointMetal" x2="1" y2="1"><stop stop-color="#ffb3b3"/><stop offset=".5" stop-color="#d71920"/><stop offset="1" stop-color="#76000b"/></linearGradient></defs>${grey}${red}${nodes}${nums}</svg>`;
  const titles={42:'5位・7位への振り分け',43:'5位・7位への振り分け',46:'9位決定戦',47:'7位決定戦',48:'5位決定戦',49:'3位決定戦'};
  const cards=[42,43,46,47,48,49].map(n=>{
   const v=result(n),done=v.scores.every(score=>score!=null);
+  const scoreMatch={stage:'tournament',is_vpoint:v.isVpoint,score_a:v.scores[0],score_b:v.scores[1],score_5m_a:v.regulationScores[0],score_5m_b:v.regulationScores[1]};
   return `<div class="card5 match-card ${c==='B'?'court-b':''}">
    <div class="chip-row"><span class="stage-chip">${c}${n}</span><span class="card5-title">${titles[n]}</span><span class="match-status status-${done?'done':'scheduled'}">${done?'終了':'予定'}</span></div>
-   ${v.names.map((name,i)=>{const won=v.k===i;return `<div class="team-line"><div class="team-left">${prefBadge(name)}<span class="match-team-name">${esc(name)}</span>${won?'<span class="win-badge" aria-label="勝利">Win</span>':''}</div><span class="score-num ${won?'win':''}">${v.scores[i]??'-'}</span></div>`;}).join('')}
+   ${v.names.map((name,i)=>{const won=v.k===i;return `<div class="team-line"><div class="team-left">${prefBadge(name)}<span class="match-team-name">${esc(name)}</span>${won?'<span class="win-badge" aria-label="勝利">Win</span>':''}</div>${scoreCell(scoreMatch,i===0?'a':'b',won)}</div>`;}).join('')}
   </div>`;
  }).join('');
  return `<section class="gp5"><h3>${c==='A'?'GRAND PRIX':'CHALLENGE'} TOURNAMENT（${c}コート）</h3><div class="bracket5">${svg}</div><div class="below5"><h4>順位決定戦・振り分け戦（試合順）</h4><div class="cards5">${cards}</div></div></section>`;
@@ -1470,9 +1710,10 @@ function fix(svg){if(svg.dataset.gpV8)return;svg.dataset.gpV8='1';
  }
  const scoreX={36:104,37:104,38:133.5,39:133.5,40:133.5,41:133.5,44:157.5,45:157.5,50:181.5};
  for(const score of svg.querySelectorAll('[data-score-match]')){
-  const x=scoreX[+score.dataset.scoreMatch];
+  const x=scoreX[+score.dataset.scoreMatch],role=score.dataset.scoreRole;
   const text=score.tagName.toLowerCase()==='text';
-  score.setAttribute('x',text?x+4:x);
+  const offset=role==='vpoint-badge'?15:role==='vpoint-label'?18.5:role==='vpoint-score'?23:(text?4:0);
+  score.setAttribute('x',(x+offset).toFixed(2));
  }
  svg.setAttribute('viewBox','0 0 310 342');
 }
