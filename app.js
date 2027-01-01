@@ -81,6 +81,17 @@ const prefBadge = (name) => {
   const attr = KNOWN_PREFS.has(p) ? ` data-pref="${p}"` : "";
   return `<span class="pref-badge"${attr}>${p.replace(/県$/, "")}</span>`;
 };
+const TOURNAMENT_PREF_STYLES = {
+  "福岡県": { id: "fukuoka", colors: ["#ff6b81", "#c81e3a", "#7f1d1d"], stroke: "rgba(255,205,210,.75)", text: "#fff" },
+  "長崎県": { id: "nagasaki", colors: ["#60a5fa", "#1d4ed8", "#1e3a8a"], stroke: "rgba(191,219,254,.75)", text: "#fff" },
+  "山口県": { id: "yamaguchi", colors: ["#4ade80", "#15803d", "#14532d"], stroke: "rgba(187,247,208,.75)", text: "#fff" },
+  "宮崎県": { id: "miyazaki", colors: ["#fdba74", "#ea580c", "#7c2d12"], stroke: "rgba(254,215,170,.75)", text: "#fff" },
+  "大分県": { id: "oita", colors: ["#f9a8d4", "#db2777", "#831843"], stroke: "rgba(251,207,232,.75)", text: "#fff" },
+  "佐賀県": { id: "saga", colors: ["#fef08a", "#eab308", "#854d0e"], stroke: "rgba(254,249,195,.85)", text: "#1e293b" },
+  "島根県": { id: "shimane", colors: ["#f1f5f9", "#94a3b8", "#475569"], stroke: "rgba(255,255,255,.85)", text: "#0f172a" },
+  "広島県": { id: "hiroshima", colors: ["#fde68a", "#d97706", "#78350f"], stroke: "rgba(254,243,199,.85)", text: "#1e1b08" },
+  default: { id: "default", colors: ["#64748b", "#334155", "#64748b"], stroke: "rgba(255,255,255,.38)", text: "#fff" }
+};
 
 // Supabase
 const sb = (window.supabase && cfg.supabase && cfg.supabase.url && cfg.supabase.anonKey)
@@ -582,15 +593,16 @@ function visibleMatchStatus(m) {
   return next ? { text: "Live", cls: "live" } : { text: "予定", cls: "scheduled" };
 }
 function fitBracketTeamNames() {
-  document.querySelectorAll(".gp5 .gp5-team-identity").forEach(row => {
-    const host = row.closest("foreignObject");
-    const available = host ? Number(host.getAttribute("width")) : 0;
-    if (!available) return;
-    row.style.transform = "none";
-    const naturalWidth = row.scrollWidth;
-    const maxWidth = available - 1;
-    if (naturalWidth > maxWidth) {
-      row.style.transform = `scaleX(${Math.max(0.2, maxWidth / naturalWidth).toFixed(3)})`;
+  document.querySelectorAll(".gp5 .gp5-team-name[data-max-width]").forEach(name => {
+    const maxWidth = Number(name.dataset.maxWidth);
+    if (!maxWidth) return;
+    name.removeAttribute("textLength");
+    name.removeAttribute("lengthAdjust");
+    const naturalWidth = name.getComputedTextLength();
+    const fittedWidth = Math.max(1, maxWidth - 2.5);
+    if (naturalWidth > fittedWidth) {
+      name.setAttribute("textLength", fittedWidth.toFixed(2));
+      name.setAttribute("lengthAdjust", "spacingAndGlyphs");
     }
   });
 }
@@ -1246,12 +1258,8 @@ const style=document.createElement('style');style.textContent=`
 .gp5 .card5 .pref-badge{flex:0 0 auto;padding:1px 4px;font-size:9px}
 .gp5 .card5 .match-team-name{display:inline-block;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:visible}
 .gp5 .card5 .score-num{min-width:24px;text-align:center;font-size:14px}
-.gp5 .gp5-team-identity{display:flex;align-items:center;gap:2px;width:max-content;max-width:none;white-space:nowrap;transform-origin:left center;font-size:7px;line-height:1;font-weight:700;color:#fff}
-.gp5 .gp5-team-identity .pref-badge{flex:0 0 auto;padding:0 2px;font-size:5.5px;line-height:1}
-.gp5 .gp5-team-name{font-size:7px;line-height:1;white-space:nowrap}
-.gp5 .gp5-award-identity{justify-content:flex-start;font-size:8px;color:#000}
-.gp5 .gp5-award-identity .pref-badge{padding:0 3px;font-size:7px}
-.gp5 .gp5-award-identity .gp5-team-name{font-size:8px;color:#000}
+.gp5 .gp5-team-name{font-family:inherit;font-weight:700}
+.gp5 .gp5-pref-label{font-family:inherit;font-weight:800}
 @media(max-width:650px){.gp5{padding:3px}.gp5 .cards5{display:flex;flex-direction:column;gap:6px}.gp5 .card5{width:100%;box-sizing:border-box}}
 `;document.head.appendChild(style);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1268,6 +1276,22 @@ function make(c,rows){
  const X={36:108,37:108,38:174,39:174,40:174,41:174,44:236,45:236,50:294};
  const T=(x,yy,s,size=7,color='#fff',weight=700)=>`<text x="${x}" y="${yy}" fill="${color}" font-size="${size}" font-weight="${weight}">${esc(s)}</text>`;
  const R=(x,yy,w,h,fill,stroke,rad=4)=>`<rect x="${x}" y="${yy}" width="${w}" height="${h}" rx="${rad}" fill="${fill}" stroke="${stroke}" stroke-width=".75"/>`;
+ const bracketIdentity=(name,x,baseline,width,teamSize=7,badgeSize=5.5,textColor='#fff')=>{
+  if(!name)return '';
+  const pref=prefMap.get(name),short=pref?pref.replace(/県$/,''):'';
+  const palette=pref?TOURNAMENT_PREF_STYLES[pref]||TOURNAMENT_PREF_STYLES.default:null;
+  let textX=x;
+  let output='';
+  if(short&&palette){
+   const badgeWidth=short.length*badgeSize+4,badgeHeight=badgeSize+2;
+   output+=`<rect class="gp5-pref-badge" x="${x}" y="${baseline-badgeHeight+1}" width="${badgeWidth}" height="${badgeHeight}" rx="${badgeHeight/2}" fill="url(#gp-pref-${palette.id})" stroke="${palette.stroke}" stroke-width=".6"/>`;
+   output+=`<text class="gp5-pref-label" x="${x+badgeWidth/2}" y="${baseline}" text-anchor="middle" fill="${palette.text}" font-size="${badgeSize}" font-weight="800">${esc(short)}</text>`;
+   textX=x+badgeWidth+2;
+  }
+  const nameWidth=Math.max(1,x+width-textX);
+  output+=`<text class="gp5-team-name" data-max-width="${nameWidth}" x="${textX}" y="${baseline}" fill="${textColor}" font-size="${teamSize}" font-weight="700">${esc(name)}</text>`;
+  return output;
+ };
  const edges=[[0,40,0],[1,36,0],[2,36,1],[3,38,0],[4,38,1],[5,39,0],[6,39,1],[7,37,0],[8,37,1],[9,41,1],[36,40,1],[37,41,0],[40,44,0],[38,44,1],[39,45,0],[41,45,1],[44,50,0],[45,50,1]];
  let grey='',red='',nodes='',nums='';
  // Each match has ONE shared vertical junction; source segments join it directly.
@@ -1286,7 +1310,7 @@ function make(c,rows){
  for(let i=0;i<10;i++){
   const team=seedTeams[i];
   nodes+=R(1,Y[i]-13,79,26,'url(#metalBlack)','#748392')+T(5,Y[i]-4,seedLabels[i],5.5,'#d4e0eb');
-  if(team)nodes+=`<foreignObject x="3" y="${Y[i]-1}" width="75" height="13"><div xmlns="http://www.w3.org/1999/xhtml" class="gp5-team-identity">${prefBadge(team)}<span class="gp5-team-name">${esc(team)}</span></div></foreignObject>`;
+  if(team)nodes+=bracketIdentity(team,3,Y[i]+6,75,7,5.5,'#fff');
  }
  // Match numbers exactly LEFT of the vertical segment, near its vertical midpoint.
  const positions={36:84,37:84,38:144,39:144,40:144,41:144,44:207,45:207,50:264};
@@ -1303,10 +1327,10 @@ function make(c,rows){
  
  const final=result(50),cy=y[50],finalStart=final.win?278:294;grey+=`<path d="M${finalStart} ${cy} H319" fill="none" stroke="${final.win?'#e11d48':'#687987'}" stroke-width="${final.win?2.8:1.1}"/>`;
  // Champion box is centred exactly on the final horizontal line.
- const awardIdentity=(name,y,height=14)=>name?`<foreignObject x="325" y="${y}" width="88" height="${height}"><div xmlns="http://www.w3.org/1999/xhtml" class="gp5-team-identity gp5-award-identity">${prefBadge(name)}<span class="gp5-team-name">${esc(name)}</span></div></foreignObject>`:'';
- nodes+=R(319,cy-18,70,36,'url(#metalGold)','#fef08a',5)+T(323,cy-6,'🏆 優勝',8,'#231500',900)+awardIdentity(final.win,cy-1);
- nodes+=R(319,cy+25,70,24,'url(#metalSilver)','#f8fafc',5)+T(323,cy+34,'🥈 準優勝',7,'#111827',900)+awardIdentity(final.lose,cy+36,12);
- const svg=`<svg viewBox="0 0 390 334" role="img" aria-label="${c}コート勝ち上がり表"><defs><linearGradient id="metalBlack" x2="1" y2="1"><stop stop-color="#303c49"/><stop offset=".5" stop-color="#0a0e13"/><stop offset="1" stop-color="#28313d"/></linearGradient><linearGradient id="metalGold" x2="1" y2="1"><stop stop-color="#fff3ae"/><stop offset=".5" stop-color="#dda91f"/><stop offset="1" stop-color="#91610c"/></linearGradient><linearGradient id="metalSilver" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#b7c1cd"/><stop offset="1" stop-color="#68788d"/></linearGradient></defs>${grey}${red}${nodes}${nums}</svg>`;
+ nodes+=R(319,cy-18,70,36,'url(#metalGold)','#fef08a',5)+T(323,cy-6,'🏆 優勝',8,'#231500',900)+bracketIdentity(final.win,218,cy+9,88,8,7,'#000');
+ nodes+=R(319,cy+25,70,24,'url(#metalSilver)','#f8fafc',5)+T(323,cy+34,'🥈 準優勝',7,'#111827',900)+bracketIdentity(final.lose,218,cy+46,88,8,7,'#000');
+ const prefGradients=Object.values(TOURNAMENT_PREF_STYLES).map(p=>`<linearGradient id="gp-pref-${p.id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${p.colors[0]}"/><stop offset=".48" stop-color="${p.colors[1]}"/><stop offset="1" stop-color="${p.colors[2]}"/></linearGradient>`).join('');
+ const svg=`<svg viewBox="0 0 390 342" role="img" aria-label="${c}コート勝ち上がり表"><defs>${prefGradients}<linearGradient id="metalBlack" x2="1" y2="1"><stop stop-color="#303c49"/><stop offset=".5" stop-color="#0a0e13"/><stop offset="1" stop-color="#28313d"/></linearGradient><linearGradient id="metalGold" x2="1" y2="1"><stop stop-color="#fff3ae"/><stop offset=".5" stop-color="#dda91f"/><stop offset="1" stop-color="#91610c"/></linearGradient><linearGradient id="metalSilver" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#b7c1cd"/><stop offset="1" stop-color="#68788d"/></linearGradient></defs>${grey}${red}${nodes}${nums}</svg>`;
  const titles={42:'5位・7位への振り分け',43:'5位・7位への振り分け',46:'9位決定戦',47:'7位決定戦',48:'5位決定戦',49:'3位決定戦'};
  const cards=[42,43,46,47,48,49].map(n=>{
   const v=result(n),done=v.scores.every(score=>score!=null);
@@ -1341,6 +1365,7 @@ function fixSvg(svg){if(svg.dataset.gpV6)return;svg.dataset.gpV6='1';
       const straight=d.match(/^M([\d.]+) ([\d.]+) H([\d.]+)$/);
       if(straight){el.setAttribute('d',`M${oldToNew(+straight[1]).toFixed(2)} ${straight[2]} H${oldToNew(+straight[3]).toFixed(2)}`);}
     }else if(el.tagName.toLowerCase()==='rect'){
+      if(el.classList.contains('gp5-pref-badge'))continue;
       const x=+el.getAttribute('x'),w=+el.getAttribute('width');
       if(x===319){ // Gold and silver: same width as left entrant boxes.
         el.setAttribute('x','275');el.setAttribute('width','96');
@@ -1350,6 +1375,7 @@ function fixSvg(svg){if(svg.dataset.gpV6)return;svg.dataset.gpV6='1';
       const x=+el.getAttribute('x');
       if(x>=319)el.setAttribute('x',x-44);else if(x>80)el.setAttribute('x',oldToNew(x).toFixed(2));
     }else if(el.tagName.toLowerCase()==='text'){
+      if(el.classList.contains('gp5-pref-label')||el.classList.contains('gp5-team-name'))continue;
       const text=el.textContent||'',x=+el.getAttribute('x');
       const match=text.match(/^([AB])(36|37|38|39|40|41|44|45|50)$/);
       if(match){
@@ -1370,7 +1396,7 @@ function fixSvg(svg){if(svg.dataset.gpV6)return;svg.dataset.gpV6='1';
     // The first round should visibly embrace the game ID, not stop before it.
     // Existing path geometry is preserved after the shared compression.
   }
-  svg.setAttribute('viewBox','0 0 390 334');
+  svg.setAttribute('viewBox','0 0 390 342');
 }
 function fix(){document.querySelectorAll('#panel-tournament .gp5 svg').forEach(fixSvg);}
 const observer=new MutationObserver(()=>{if(document.querySelector('#panel-tournament .gp5 svg:not([data-gp-v6])'))fix();});
@@ -1395,11 +1421,13 @@ function fix(svg){if(svg.dataset.gpV7)return;svg.dataset.gpV7='1';
   if(s)p.setAttribute('d',`M${map(+s[1]).toFixed(2)} ${s[2]} H${map(+s[3]).toFixed(2)}`);
  }
  for(const r of svg.querySelectorAll('rect,foreignObject')){
+  if(r.classList.contains('gp5-pref-badge'))continue;
   const x=+r.getAttribute('x');if(x<=1)continue;
   r.setAttribute('x',map(x).toFixed(2));
  }
  const labelX={36:84,37:84,38:142,39:142,40:142,41:142,44:190,45:190,50:238};
  for(const t of svg.querySelectorAll('text')){
+  if(t.classList.contains('gp5-pref-label')||t.classList.contains('gp5-team-name'))continue;
   const x=+t.getAttribute('x');const m=(t.textContent||'').match(/^[AB](36|37|38|39|40|41|44|45|50)$/);
   if(m){
     t.setAttribute('x',labelX[+m[1]]);
@@ -1408,7 +1436,7 @@ function fix(svg){if(svg.dataset.gpV7)return;svg.dataset.gpV7='1';
     t.setAttribute('font-size','7.2');
   }else if(x>80)t.setAttribute('x',map(x).toFixed(2));
  }
- svg.setAttribute('viewBox','0 0 400 334');
+ svg.setAttribute('viewBox','0 0 400 342');
 }
 function scan(){document.querySelectorAll('#panel-tournament .gp5 svg[data-gp-v6]:not([data-gp-v7])').forEach(fix);}
 function start(){const host=document.getElementById('panel-tournament');if(!host)return;new MutationObserver(scan).observe(host,{subtree:true,childList:true,attributes:true,attributeFilter:['data-gp-v6']});scan();}
@@ -1430,9 +1458,10 @@ function fix(svg){if(svg.dataset.gpV8)return;svg.dataset.gpV8='1';
   const s=d.match(/^M([\d.]+) ([\d.]+) H([\d.]+)$/);
   if(s)path.setAttribute('d',`M${map(+s[1]).toFixed(2)} ${s[2]} H${map(+s[3]).toFixed(2)}`);
  }
- for(const r of svg.querySelectorAll('rect,foreignObject')){const x=+r.getAttribute('x');if(x>1)r.setAttribute('x',map(x).toFixed(2));}
+ for(const r of svg.querySelectorAll('rect,foreignObject')){if(r.classList.contains('gp5-pref-badge'))continue;const x=+r.getAttribute('x');if(x>1)r.setAttribute('x',map(x).toFixed(2));}
  const labelX={36:84,37:84,38:115,39:115,40:115,41:115,44:139,45:139,50:163};
  for(const t of svg.querySelectorAll('text')){
+  if(t.classList.contains('gp5-pref-label')||t.classList.contains('gp5-team-name'))continue;
   const content=t.textContent||'',m=content.match(/^[AB](36|37|38|39|40|41|44|45|50)$/);
   if(m){const n=+m[1];t.setAttribute('x',labelX[n]);
    // Keep A36/A37 perfect as requested. Other labels use the same baseline relative to junction.
@@ -1445,7 +1474,7 @@ function fix(svg){if(svg.dataset.gpV8)return;svg.dataset.gpV8='1';
   const text=score.tagName.toLowerCase()==='text';
   score.setAttribute('x',text?x+4:x);
  }
- svg.setAttribute('viewBox','0 0 310 334');
+ svg.setAttribute('viewBox','0 0 310 342');
 }
 function scan(){document.querySelectorAll('#panel-tournament .gp5 svg[data-gp-v7]:not([data-gp-v8])').forEach(fix);}
 function start(){const host=document.getElementById('panel-tournament');if(!host)return;new MutationObserver(scan).observe(host,{subtree:true,childList:true,attributes:true,attributeFilter:['data-gp-v7']});scan();}
