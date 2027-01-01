@@ -490,7 +490,7 @@ function renderLeagueTablesSection(targetId, stageKey) {
       { key: "5位", label: "5位リーグ", courtOnly: "B" }
     ];
     const blocks = league2Groups.map((g) => {
-      const gMatches = matches.filter((m) => m.stage === "league2" && m.group_name === g.key && m.court === g.courtOnly);
+      const gMatches = matches.filter((m) => m.stage === "league2" && m.group_name === g.key && (!g.courtOnly || m.court === g.courtOnly));
       const teamNames = [];
       gMatches.forEach((m) => {
         if (!teamNames.includes(m.team_a)) teamNames.push(m.team_a);
