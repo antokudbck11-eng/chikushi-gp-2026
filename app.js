@@ -1790,6 +1790,7 @@ function make(c,rows){
  const championY=cy-18,championClipId=`${c}-champion-clip`;
  shineClipDefs+=`<clipPath id="${championClipId}" clipPathUnits="userSpaceOnUse"><rect x="319" y="${championY}" width="70" height="36" rx="5"/></clipPath>`;
  nodes+=`<rect class="gp5-champion-box" x="319" y="${championY}" width="70" height="36" rx="5" fill="url(#${c}-metalGold)" stroke="#fef08a" stroke-width=".75"/>`;
+ nodes+=`<rect class="gp5-champion-aura" x="317" y="${championY-2}" width="72" height="40" rx="7" fill="none" stroke="#fff0a6" stroke-width="1.5"/>`;
  nodes+=`<g class="gp5-sheen-clip" clip-path="url(#${championClipId})"><rect class="gp5-sheen gp5-champion-sheen" x="319" y="${championY-21.6}" width="38.5" height="79.2" fill="url(#${c}-shine)"/></g>`;
  nodes+=T(323,cy-6,'🏆 優勝',8,'#231500',900)+bracketIdentity(final.win,218,cy+9,88,8,7,'#000');
  nodes+=R(319,cy+25,70,24,`url(#${c}-metalSilver)`,'#f8fafc',5)+T(323,cy+34,'🥈 準優勝',7,'#111827',900)+bracketIdentity(final.lose,218,cy+46,88,8,7,'#000');

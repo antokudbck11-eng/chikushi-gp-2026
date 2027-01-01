@@ -1158,6 +1158,7 @@ th.num, td.num { text-align: right; }
 .gp5 .gp5-sheen-clip { pointer-events:none; }
 .gp5 .gp5-sheen { opacity:0; transform-box:fill-box; transform-origin:center; animation:gp5-shine-sweep 4.2s ease-in-out infinite; }
 .gp5 .gp5-champion-box { animation:gp5-champion-glow 4s ease-in-out infinite; }
+.gp5 .gp5-champion-aura { animation:gp5-champion-aura 4s ease-in-out infinite; }
 @keyframes gp5-shine-sweep {
   0%,72%,100% { transform:translateX(-236%) skewX(-24deg); opacity:0; }
   78% { opacity:1; }
@@ -1166,6 +1167,10 @@ th.num, td.num { text-align: right; }
 @keyframes gp5-champion-glow {
   0%,100% { filter:drop-shadow(0 0 4px rgba(255,231,128,.68)); }
   50% { filter:drop-shadow(0 0 12px rgba(255,231,128,1)); }
+}
+@keyframes gp5-champion-aura {
+  0%,100% { opacity:.55; stroke-width:1.5; }
+  50% { opacity:1; stroke-width:3.5; }
 }
 .match-status {display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;}
 .match-status.status-done {background:#1d4ed8;color:#fff;}
@@ -1553,9 +1558,11 @@ th.num, td.num { text-align: right; }
   .gp5 .gp5-pref-badge,
   .gp5 .gp5-sheen,
   .gp5 .gp5-champion-box,
+  .gp5 .gp5-champion-aura,
   .podium-first {
     animation:none!important;
   }
   .gp5 .gp5-sheen { display:none!important; opacity:0!important; }
   .gp5 .gp5-champion-box { filter:none!important; }
+  .gp5 .gp5-champion-aura { opacity:.8!important; stroke-width:2.5!important; }
 }
