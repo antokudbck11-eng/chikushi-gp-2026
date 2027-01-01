@@ -583,7 +583,7 @@ function fitLabelToWidth(el, available, ctx, wrapWhenNeeded = false) {
     size = Math.max(9, size - .5);
     width = measure();
   }
-  if (wrapWhenNeeded && width * .7 > available) {
+  if (wrapWhenNeeded) {
     el.style.fontSize = `${size}px`;
     el.style.flex = "1 1 auto";
     el.style.width = "auto";
@@ -610,7 +610,6 @@ function fitLeagueTableNames() {
     const badgeStyle = badge ? getComputedStyle(badge) : null;
     const badgeWidth = badge ? badge.getBoundingClientRect().width + (parseFloat(badgeStyle.marginRight) || 0) : 0;
     fitLabelToWidth(el, row.clientWidth - badgeWidth - 2, ctx, true);
-    if (el.style.whiteSpace !== "normal") el.style.flex = "0 0 auto";
   });
   document.querySelectorAll(".league-tables-slot .matrix-table th.matrix-team span").forEach(el => {
     const cell = el.closest("th");
