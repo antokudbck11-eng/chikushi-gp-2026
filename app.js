@@ -586,9 +586,12 @@ function fitBracketTeamNames() {
     const host = row.closest("foreignObject");
     const available = host ? Number(host.getAttribute("width")) : 0;
     if (!available) return;
-    row.style.zoom = "1";
+    row.style.transform = "none";
     const naturalWidth = row.scrollWidth;
-    if (naturalWidth > available) row.style.zoom = Math.max(0.2, available / naturalWidth).toFixed(3);
+    const maxWidth = available - 1;
+    if (naturalWidth > maxWidth) {
+      row.style.transform = `scaleX(${Math.max(0.2, maxWidth / naturalWidth).toFixed(3)})`;
+    }
   });
 }
 function fitMatchNames() {
@@ -1282,8 +1285,8 @@ function make(c,rows){
  // Keep the seed label visible above the resolved team identity.
  for(let i=0;i<10;i++){
   const team=seedTeams[i];
-  nodes+=R(1,Y[i]-12,79,24,'url(#metalBlack)','#748392')+T(5,Y[i]-3,seedLabels[i],6.5,'#d4e0eb');
-  if(team)nodes+=`<foreignObject x="3" y="${Y[i]+1}" width="75" height="10"><div xmlns="http://www.w3.org/1999/xhtml" class="gp5-team-identity">${prefBadge(team)}<span class="gp5-team-name">${esc(team)}</span></div></foreignObject>`;
+  nodes+=R(1,Y[i]-13,79,26,'url(#metalBlack)','#748392')+T(5,Y[i]-4,seedLabels[i],5.5,'#d4e0eb');
+  if(team)nodes+=`<foreignObject x="3" y="${Y[i]-1}" width="75" height="13"><div xmlns="http://www.w3.org/1999/xhtml" class="gp5-team-identity">${prefBadge(team)}<span class="gp5-team-name">${esc(team)}</span></div></foreignObject>`;
  }
  // Match numbers exactly LEFT of the vertical segment, near its vertical midpoint.
  const positions={36:84,37:84,38:144,39:144,40:144,41:144,44:207,45:207,50:264};
@@ -1300,9 +1303,9 @@ function make(c,rows){
  
  const final=result(50),cy=y[50],finalStart=final.win?278:294;grey+=`<path d="M${finalStart} ${cy} H319" fill="none" stroke="${final.win?'#e11d48':'#687987'}" stroke-width="${final.win?2.8:1.1}"/>`;
  // Champion box is centred exactly on the final horizontal line.
- const awardIdentity=(name,y)=>name?`<foreignObject x="325" y="${y}" width="88" height="14"><div xmlns="http://www.w3.org/1999/xhtml" class="gp5-team-identity gp5-award-identity">${prefBadge(name)}<span class="gp5-team-name">${esc(name)}</span></div></foreignObject>`:'';
+ const awardIdentity=(name,y,height=14)=>name?`<foreignObject x="325" y="${y}" width="88" height="${height}"><div xmlns="http://www.w3.org/1999/xhtml" class="gp5-team-identity gp5-award-identity">${prefBadge(name)}<span class="gp5-team-name">${esc(name)}</span></div></foreignObject>`:'';
  nodes+=R(319,cy-18,70,36,'url(#metalGold)','#fef08a',5)+T(323,cy-6,'🏆 優勝',8,'#231500',900)+awardIdentity(final.win,cy-1);
- nodes+=R(319,cy+25,70,36,'url(#metalSilver)','#f8fafc',5)+T(323,cy+37,'🥈 準優勝',7,'#111827',900)+awardIdentity(final.lose,cy+42);
+ nodes+=R(319,cy+25,70,24,'url(#metalSilver)','#f8fafc',5)+T(323,cy+34,'🥈 準優勝',7,'#111827',900)+awardIdentity(final.lose,cy+36,12);
  const svg=`<svg viewBox="0 0 390 334" role="img" aria-label="${c}コート勝ち上がり表"><defs><linearGradient id="metalBlack" x2="1" y2="1"><stop stop-color="#303c49"/><stop offset=".5" stop-color="#0a0e13"/><stop offset="1" stop-color="#28313d"/></linearGradient><linearGradient id="metalGold" x2="1" y2="1"><stop stop-color="#fff3ae"/><stop offset=".5" stop-color="#dda91f"/><stop offset="1" stop-color="#91610c"/></linearGradient><linearGradient id="metalSilver" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#b7c1cd"/><stop offset="1" stop-color="#68788d"/></linearGradient></defs>${grey}${red}${nodes}${nums}</svg>`;
  const titles={42:'5位・7位への振り分け',43:'5位・7位への振り分け',46:'9位決定戦',47:'7位決定戦',48:'5位決定戦',49:'3位決定戦'};
  const cards=[42,43,46,47,48,49].map(n=>{
