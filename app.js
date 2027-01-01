@@ -869,7 +869,7 @@ function renderPodiumBlock(title, items) {
     <div class="podium-card podium-first">
       <div class="podium-first-icon" aria-hidden="true">🏆</div>
       <div class="podium-first-details">
-        <div class="podium-rank"><span>1st PLACE</span><strong>${champion.label}</strong></div>
+        <div class="podium-rank"><strong>${champion.label}</strong></div>
         <div class="podium-identity">${champion.team ? prefBadge(champion.team) : ""}<span class="podium-team">${champion.team || ""}</span></div>
       </div>
     </div>
