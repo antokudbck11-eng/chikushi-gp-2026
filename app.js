@@ -87,6 +87,48 @@ const sb = (window.supabase && cfg.supabase && cfg.supabase.url && cfg.supabase.
   ? window.supabase.createClient(cfg.supabase.url, cfg.supabase.anonKey)
   : null;
 
+async function loadVisitorCount() {
+  const counter = document.getElementById("visitor-counter");
+  const countEl = document.getElementById("visitor-count");
+  if (!counter || !countEl) return;
+
+  const showError = (error) => {
+    countEl.textContent = "—";
+    counter.title = "訪問者数を取得できません";
+    console.warn("訪問者カウンターを読み込めませんでした", error);
+  };
+
+  if (!sb) {
+    showError(new Error("Supabase is not configured"));
+    return;
+  }
+
+  let visitorId;
+  try {
+    visitorId = localStorage.getItem("cgp-visitor-id");
+    if (!visitorId) {
+      if (!window.crypto?.randomUUID) throw new Error("Secure UUID generation is unavailable");
+      visitorId = window.crypto.randomUUID();
+      localStorage.setItem("cgp-visitor-id", visitorId);
+    }
+  } catch (error) {
+    showError(error);
+    return;
+  }
+
+  try {
+    const { data, error } = await sb.rpc("register_site_visitor", { p_visitor_id: visitorId });
+    if (error) throw error;
+    const count = Number(data);
+    if (!Number.isSafeInteger(count) || count < 0) throw new Error("Invalid visitor count returned");
+    countEl.textContent = count.toLocaleString("ja-JP");
+    counter.title = "このブラウザーを含む累計訪問者数";
+  } catch (error) {
+    showError(error);
+  }
+}
+loadVisitorCount();
+
 // Excel「ｽｹｼﾞｭｰﾙ」準拠：大会・アップ・休憩イベント
 const CEREMONY_SCHEDULE = [
   { time: "08:00", label: "開場", courtA: "", courtB: "" },
@@ -822,17 +864,27 @@ function computeOverall20Rankings(gpList, chList) {
 function renderPodiumBlock(title, items) {
   const top3 = items.slice(0, 3);
   const rest = items.slice(3);
-
-  const podiumCards = top3.map((it) => {
-    const medalCls = it.tier === 1 ? "medal-gold" : it.tier === 2 ? "medal-silver" : "medal-bronze";
-    const icon = it.tier === 1 ? "🏆" : it.tier === 2 ? "🥈" : "🥉";
-    return `
-      <div class="podium-card ${medalCls}">
-        <div class="podium-rank">${icon} ${it.label}</div>
-        <div class="podium-identity">${it.team ? prefBadge(it.team) : ""}<span class="podium-team">${it.team || ""}</span></div>
+  const champion = top3[0];
+  const podiumCards = champion ? `
+    <div class="podium-card podium-first">
+      <div class="podium-first-icon" aria-hidden="true">🏆</div>
+      <div class="podium-first-details">
+        <div class="podium-rank"><span>1st PLACE</span><strong>${champion.label}</strong></div>
+        <div class="podium-identity">${champion.team ? prefBadge(champion.team) : ""}<span class="podium-team">${champion.team || ""}</span></div>
       </div>
-    `;
-  }).join("");
+    </div>
+    <div class="podium-secondary">
+      ${top3.slice(1).map((it, i) => `
+        <div class="podium-card podium-place podium-place-${i + 2}">
+          <span class="podium-place-number">${i + 2}</span>
+          <div class="podium-place-details">
+            <div class="podium-rank">${it.label}</div>
+            <div class="podium-identity">${it.team ? prefBadge(it.team) : ""}<span class="podium-team">${it.team || ""}</span></div>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  ` : "";
 
   const restRows = rest.map((it) => `
     <div class="rank-list-row">
