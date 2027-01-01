@@ -1635,6 +1635,7 @@ function renderAdmin() {
   renderTeams();
   renderAdmin();
   scheduleFitNames();
+  document.dispatchEvent(new Event("gp-matches-updated"));
 }
 
 async function load() {
@@ -1795,8 +1796,51 @@ function make(c,rows){
  }).join('');
  return `<section class="gp5"><h3>${c==='A'?'GRAND PRIX':'CHALLENGE'} TOURNAMENT（${c}コート）</h3><div class="bracket5">${svg}</div><div class="below5"><h4>順位決定戦・振り分け戦（試合順）</h4><div class="cards5">${cards}</div></div></section>`;
 }
-async function update(){const el=document.getElementById('panel-tournament');if(!el)return;let data=[];try{const cfg=window.GP_CONFIG?.supabase;if(window.GP_TEST_MATCHES){data=window.GP_TEST_MATCHES;}else if(cfg&&window.supabase){const sb=window.supabase.createClient(cfg.url,cfg.anonKey);const {data:rows,error}=await sb.from('matches').select('*').eq('stage','tournament');if(error)throw error;data=rows||[];}}catch(e){console.warn('トーナメント',e);}el.innerHTML='<h2 class="section-heading">トーナメント表</h2>'+['A','B'].map(c=>make(c,data.filter(r=>r.court===c))).join('');requestAnimationFrame(()=>requestAnimationFrame(()=>{fitBracketTeamNames();fitMatchNames();}));}
-let busy=false;document.addEventListener('click',e=>{if(e.target.closest('[data-tab="tournament"]')&&!busy){const el=document.getElementById('panel-tournament');if(el)el.innerHTML='<h2 class="section-heading">トーナメント表</h2><p class="muted">読み込み中...</p>';busy=true;setTimeout(()=>update().finally(()=>busy=false),0);}});
+function update() {
+ const el=document.getElementById('panel-tournament');
+ if(!el)return;
+ const data=window.GP_TEST_MATCHES||matches.filter(match=>match.stage==='tournament');
+ el.innerHTML='<h2 class="section-heading">トーナメント表</h2>'+['A','B'].map(c=>make(c,data.filter(r=>r.court===c))).join('');
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{fitBracketTeamNames();fitMatchNames();}));
+}
+let tournamentRefreshInFlight=false;
+async function refreshTournamentData() {
+ if(!sb||window.GP_TEST_MATCHES||tournamentRefreshInFlight)return;
+ tournamentRefreshInFlight=true;
+ try {
+  const {data:rows,error}=await sb.from('matches').select('*').eq('stage','tournament');
+  if(error)throw error;
+  if(!Array.isArray(rows))throw new Error('トーナメントデータを取得できませんでした。');
+  if(window.GP_TEST_MATCHES)return;
+  const rowsById=new Map(rows.map(row=>[row.id,row]));
+  const displayedFields=['team_a','team_b','score_a','score_b','score_5m_a','score_5m_b','is_vpoint','status'];
+  let changed=false;
+  matches=matches.map(match=>{
+   if(match.stage!=='tournament')return match;
+   const stored=rowsById.get(match.id);
+   if(!stored)return match;
+   const localUpdated=Date.parse(match.updated_at||'')||0;
+   const storedUpdated=Date.parse(stored.updated_at||'')||0;
+   const updated=localUpdated>storedUpdated?match:{...match,...stored};
+   if(displayedFields.some(field=>match[field]!==updated[field]))changed=true;
+   return updated;
+  });
+  if(changed)update();
+ } catch(error) {
+  console.error('トーナメントデータをバックグラウンド更新できませんでした',error);
+ } finally {
+  tournamentRefreshInFlight=false;
+ }
+}
+document.addEventListener('click',e=>{
+ if(!e.target.closest('[data-tab="tournament"]'))return;
+ update();
+ void refreshTournamentData();
+});
+document.addEventListener('gp-matches-updated',()=>{
+ const el=document.getElementById('panel-tournament');
+ if(el&&!el.classList.contains('hidden'))update();
+});
 })();
 
 
