@@ -581,6 +581,16 @@ function visibleMatchStatus(m) {
     !courtMatches.slice(0,idx).some(x => x.status !== "done");
   return next ? { text: "Live", cls: "live" } : { text: "予定", cls: "scheduled" };
 }
+function fitBracketTeamNames() {
+  document.querySelectorAll(".gp5 .gp5-team-identity").forEach(row => {
+    const host = row.closest("foreignObject");
+    const available = host ? Number(host.getAttribute("width")) : 0;
+    if (!available) return;
+    row.style.zoom = "1";
+    const naturalWidth = row.scrollWidth;
+    if (naturalWidth > available) row.style.zoom = Math.max(0.2, available / naturalWidth).toFixed(3);
+  });
+}
 function fitMatchNames() {
   const ctx = document.createElement("canvas").getContext("2d");
   if (!ctx) return;
@@ -1014,6 +1024,7 @@ function renderResults() {
   function scheduleFitNames() {
     requestAnimationFrame(() => requestAnimationFrame(() => {
       fitMatchNames();
+      fitBracketTeamNames();
       fitLeagueTableNames();
       fitTeamNames();
     }));
@@ -1221,16 +1232,29 @@ const style=document.createElement('style');style.textContent=`
 .gp5 .below5{margin-top:9px;border-top:1px dashed #596473;padding-top:9px}
 .gp5 .below5 h4{font-size:12px;color:#f3d383;margin:0 0 7px}
 .gp5 .cards5{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px}
-.gp5 .card5{padding:7px;border:1px solid #6b7681;border-radius:8px;background:linear-gradient(135deg,#161c24,#303844,#10151c)}
-.gp5 .card5 b{font-size:11px;color:#f3d583}
-.gp5 .row5{display:flex;justify-content:space-between;gap:6px;padding:4px 0;font-size:11px;border-bottom:1px solid #ffffff22}
-.gp5 .row5:last-child{border-bottom:0}.gp5 .win5{color:#ffe084;font-weight:800}.gp5 .score5{background:#3159ae;border-radius:3px;padding:1px 5px}
-@media(max-width:650px){.gp5{padding:3px}.gp5 .cards5{display:flex;flex-direction:column;gap:6px}.gp5 .card5{width:100%;box-sizing:border-box}.gp5 .row5{font-size:12px}}
+.gp5 .card5{padding:8px 10px;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:var(--card-shadow);color:var(--text)}
+.gp5 .card5:not(.court-b){border-left:4px solid #e11d48}
+.gp5 .card5.court-b{border-left:4px solid #22c55e}
+.gp5 .card5 .chip-row{margin-bottom:5px}
+.gp5 .card5-title{flex:1 1 auto;min-width:0;font-weight:700}
+.gp5 .card5 .team-line{gap:6px;padding:4px 0;border-bottom:1px solid var(--border)}
+.gp5 .card5 .team-line:last-child{border-bottom:0}
+.gp5 .card5 .team-left{gap:4px;font-size:12px}
+.gp5 .card5 .pref-badge{flex:0 0 auto;padding:1px 4px;font-size:9px}
+.gp5 .card5 .match-team-name{display:inline-block;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:visible}
+.gp5 .card5 .score-num{min-width:24px;text-align:center;font-size:14px}
+.gp5 .gp5-team-identity{display:flex;align-items:center;gap:2px;width:max-content;max-width:none;white-space:nowrap;transform-origin:left center;font-size:7px;line-height:1;font-weight:700;color:#fff}
+.gp5 .gp5-team-identity .pref-badge{flex:0 0 auto;padding:0 2px;font-size:5.5px;line-height:1}
+.gp5 .gp5-team-name{font-size:7px;line-height:1;white-space:nowrap}
+.gp5 .gp5-award-identity{justify-content:flex-start;font-size:8px;color:#000}
+.gp5 .gp5-award-identity .pref-badge{padding:0 3px;font-size:7px}
+.gp5 .gp5-award-identity .gp5-team-name{font-size:8px;color:#000}
+@media(max-width:650px){.gp5{padding:3px}.gp5 .cards5{display:flex;flex-direction:column;gap:6px}.gp5 .card5{width:100%;box-sizing:border-box}}
 `;document.head.appendChild(style);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const seeds={A:['1位ー1','3位ー2','4位ー1','2位ー1','1位ー4','1位ー3','2位ー2','3位ー1','2位ー3','1位ー2'],B:['2位ー4','5位ー2','5位ー3','4位ー4','4位ー2','3位ー4','4位ー3','5位ー4','5位ー1','3位ー3']};
 function make(c,rows){
- const S=seeds[c].map(label => window.GP_SEED_MAP?.[label] || label),match=new Map(rows.map(r=>[+r.match_no,r]));
+ const seedLabels=seeds[c],seedTeams=seedLabels.map(label=>window.GP_SEED_MAP?.[label]||''),S=seedLabels.map((label,i)=>seedTeams[i]||label),match=new Map(rows.map(r=>[+r.match_no,r]));
  const defs={36:[S[1],S[2]],37:[S[7],S[8]],38:[S[3],S[4]],39:[S[5],S[6]],40:[S[0],`${c}36勝者`],41:[`${c}37勝者`,S[9]],42:[`${c}40敗者`,`${c}38敗者`],43:[`${c}39敗者`,`${c}41敗者`],44:[`${c}40勝者`,`${c}38勝者`],45:[`${c}39勝者`,`${c}41勝者`],46:[`${c}36敗者`,`${c}37敗者`],47:[`${c}42敗者`,`${c}43敗者`],48:[`${c}42勝者`,`${c}43勝者`],49:[`${c}44敗者`,`${c}45敗者`],50:[`${c}44勝者`,`${c}45勝者`]};
  const memo=new Map();function result(n){if(memo.has(n))return memo.get(n);const r=match.get(n);const names=defs[n].map(s=>{const a=s.match(/^[AB](\d+)(勝者|敗者)$/);if(!a)return s;const p=result(+a[1]);return (a[2]==='勝者'?p.win:p.lose)||s;});const done=r?.status==='done'&&r.score_a!=null&&r.score_b!=null;const scores=done?[+r.score_a,+r.score_b]:[null,null];const k=done&&scores[0]!==scores[1]?(scores[0]>scores[1]?0:1):-1;const v={names,scores,k,win:k<0?null:names[k],lose:k<0?null:names[1-k]};memo.set(n,v);return v;}
  Object.keys(defs).forEach(n=>result(+n));
@@ -1249,10 +1273,18 @@ function make(c,rows){
  const path=`<path d="M${fx} ${fy} H${junction} V${ty} H${tx}" fill="none" stroke="COLOR" stroke-width="WIDTH" stroke-linejoin="round"/>`;
  const sourceName=leaf?S[from]:result(from).win;
    const won=!!sourceName && result(to).win===sourceName && result(to).k===slot;
- if(won)red+=path.replace('COLOR','#e11d48').replace('WIDTH','2.8');else grey+=path.replace('COLOR','#687987').replace('WIDTH','1.1');
+ if(won){
+  const redStart=leaf?fx:(from<=37?96:from<=41?156:220);
+  red+=`<path d="M${redStart} ${fy} H${junction} V${ty} H${junction}" fill="none" stroke="#e11d48" stroke-width="2.8" stroke-linejoin="round"/>`;
+  grey+=`<path d="M${junction} ${ty} H${tx}" fill="none" stroke="#687987" stroke-width="1.1"/>`;
+ }else grey+=path.replace('COLOR','#687987').replace('WIDTH','1.1');
  }
- // One label at each fixed seed; no duplicated ranking below it.
- for(let i=0;i<10;i++){nodes+=R(1,Y[i]-12,79,24,'url(#metalBlack)','#748392')+T(5,Y[i]-2,esc(S[i]).length>13?S[i].slice(0,12)+'…':S[i],S[i].length>10?5.4:7,'#d4e0eb');}
+ // Keep the seed label visible above the resolved team identity.
+ for(let i=0;i<10;i++){
+  const team=seedTeams[i];
+  nodes+=R(1,Y[i]-12,79,24,'url(#metalBlack)','#748392')+T(5,Y[i]-3,seedLabels[i],6.5,'#d4e0eb');
+  if(team)nodes+=`<foreignObject x="3" y="${Y[i]+1}" width="75" height="10"><div xmlns="http://www.w3.org/1999/xhtml" class="gp5-team-identity">${prefBadge(team)}<span class="gp5-team-name">${esc(team)}</span></div></foreignObject>`;
+ }
  // Match numbers exactly LEFT of the vertical segment, near its vertical midpoint.
  const positions={36:84,37:84,38:144,39:144,40:144,41:144,44:207,45:207,50:264};
  for(const n of [36,37,38,39,40,41,44,45,50]){
@@ -1260,20 +1292,29 @@ function make(c,rows){
     const v=result(n);
    for(let side=0;side<2;side++) if(v.scores[side]!=null){
      const sy=y[n]+(side===0?-15:3);
-     nums+=R(X[n]+3,sy,14,11,'#355eb5','none',2)+T(X[n]+7,sy+8,v.scores[side],7);
+     const scoreX=X[n]+3;
+     nums+=`<rect data-score-match="${n}" data-score-side="${side}" x="${scoreX}" y="${sy}" width="14" height="11" rx="2" fill="#355eb5"/>`;
+     nums+=`<text data-score-match="${n}" data-score-side="${side}" x="${scoreX+4}" y="${sy+8}" fill="#fff" font-size="7" font-weight="700">${esc(v.scores[side])}</text>`;
    }
  }
  
- const final=result(50),cy=y[50];grey+=`<path d="M294 ${cy} H319" fill="none" stroke="${final.win?'#e11d48':'#687987'}" stroke-width="${final.win?2.8:1.1}"/>`;
+ const final=result(50),cy=y[50],finalStart=final.win?278:294;grey+=`<path d="M${finalStart} ${cy} H319" fill="none" stroke="${final.win?'#e11d48':'#687987'}" stroke-width="${final.win?2.8:1.1}"/>`;
  // Champion box is centred exactly on the final horizontal line.
- nodes+=R(319,cy-18,70,36,'url(#metalGold)','#fef08a',5)+T(323,cy-6,'🏆 優勝',8,'#231500',900)+T(323,cy+8,final.win||'',7,'#231500',900);
- nodes+=R(319,cy+25,70,36,'url(#metalSilver)','#f8fafc',5)+T(323,cy+37,'🥈 準優勝',7,'#111827',900)+T(323,cy+51,final.lose||'',7,'#111827',900);
+ const awardIdentity=(name,y)=>name?`<foreignObject x="325" y="${y}" width="88" height="14"><div xmlns="http://www.w3.org/1999/xhtml" class="gp5-team-identity gp5-award-identity">${prefBadge(name)}<span class="gp5-team-name">${esc(name)}</span></div></foreignObject>`:'';
+ nodes+=R(319,cy-18,70,36,'url(#metalGold)','#fef08a',5)+T(323,cy-6,'🏆 優勝',8,'#231500',900)+awardIdentity(final.win,cy-1);
+ nodes+=R(319,cy+25,70,36,'url(#metalSilver)','#f8fafc',5)+T(323,cy+37,'🥈 準優勝',7,'#111827',900)+awardIdentity(final.lose,cy+42);
  const svg=`<svg viewBox="0 0 390 334" role="img" aria-label="${c}コート勝ち上がり表"><defs><linearGradient id="metalBlack" x2="1" y2="1"><stop stop-color="#303c49"/><stop offset=".5" stop-color="#0a0e13"/><stop offset="1" stop-color="#28313d"/></linearGradient><linearGradient id="metalGold" x2="1" y2="1"><stop stop-color="#fff3ae"/><stop offset=".5" stop-color="#dda91f"/><stop offset="1" stop-color="#91610c"/></linearGradient><linearGradient id="metalSilver" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#b7c1cd"/><stop offset="1" stop-color="#68788d"/></linearGradient></defs>${grey}${red}${nodes}${nums}</svg>`;
  const titles={42:'5位・7位への振り分け',43:'5位・7位への振り分け',46:'9位決定戦',47:'7位決定戦',48:'5位決定戦',49:'3位決定戦'};
- const cards=[42,43,46,47,48,49].map(n=>{const v=result(n);return `<div class="card5"><b>${c}${n}　${titles[n]}</b>${v.names.map((name,i)=>`<div class="row5"><span class="${v.win===name?'win5':''}">${esc(name)}</span><span class="score5">${v.scores[i]??'-'}</span></div>`).join('')}</div>`;}).join('');
+ const cards=[42,43,46,47,48,49].map(n=>{
+  const v=result(n),done=v.scores.every(score=>score!=null);
+  return `<div class="card5 match-card ${c==='B'?'court-b':''}">
+   <div class="chip-row"><span class="stage-chip">${c}${n}</span><span class="card5-title">${titles[n]}</span><span class="match-status status-${done?'done':'scheduled'}">${done?'終了':'予定'}</span></div>
+   ${v.names.map((name,i)=>{const won=v.k===i;return `<div class="team-line"><div class="team-left">${prefBadge(name)}<span class="match-team-name">${esc(name)}</span>${won?'<span class="win-badge" aria-label="勝利">Win</span>':''}</div><span class="score-num ${won?'win':''}">${v.scores[i]??'-'}</span></div>`;}).join('')}
+  </div>`;
+ }).join('');
  return `<section class="gp5"><h3>${c==='A'?'GRAND PRIX':'CHALLENGE'} TOURNAMENT（${c}コート）</h3><div class="bracket5">${svg}</div><div class="below5"><h4>順位決定戦・振り分け戦（試合順）</h4><div class="cards5">${cards}</div></div></section>`;
 }
-async function update(){const el=document.getElementById('panel-tournament');if(!el)return;let data=[];try{const cfg=window.GP_CONFIG?.supabase;if(window.GP_TEST_MATCHES){data=window.GP_TEST_MATCHES;}else if(cfg&&window.supabase){const sb=window.supabase.createClient(cfg.url,cfg.anonKey);const {data:rows,error}=await sb.from('matches').select('*').eq('stage','tournament');if(error)throw error;data=rows||[];}}catch(e){console.warn('トーナメント',e);}el.innerHTML='<h2 class="section-heading">トーナメント表</h2>'+['A','B'].map(c=>make(c,data.filter(r=>r.court===c))).join('');}
+async function update(){const el=document.getElementById('panel-tournament');if(!el)return;let data=[];try{const cfg=window.GP_CONFIG?.supabase;if(window.GP_TEST_MATCHES){data=window.GP_TEST_MATCHES;}else if(cfg&&window.supabase){const sb=window.supabase.createClient(cfg.url,cfg.anonKey);const {data:rows,error}=await sb.from('matches').select('*').eq('stage','tournament');if(error)throw error;data=rows||[];}}catch(e){console.warn('トーナメント',e);}el.innerHTML='<h2 class="section-heading">トーナメント表</h2>'+['A','B'].map(c=>make(c,data.filter(r=>r.court===c))).join('');requestAnimationFrame(()=>requestAnimationFrame(()=>{fitBracketTeamNames();fitMatchNames();}));}
 let busy=false;document.addEventListener('click',e=>{if(e.target.closest('[data-tab="tournament"]')&&!busy){const el=document.getElementById('panel-tournament');if(el)el.innerHTML='<h2 class="section-heading">トーナメント表</h2><p class="muted">読み込み中...</p>';busy=true;setTimeout(()=>update().finally(()=>busy=false),0);}});
 })();
 
@@ -1288,7 +1329,7 @@ const oldToNew=x=>{
 function fixSvg(svg){if(svg.dataset.gpV6)return;svg.dataset.gpV6='1';
   // All horizontal coordinates are compressed with a shared transformation,
   // preserving connections and avoiding discontinuities at the round junctions.
-  const children=[...svg.querySelectorAll('path,rect,text')];
+  const children=[...svg.querySelectorAll('path,rect,text,foreignObject')];
   for(const el of children){
     if(el.tagName.toLowerCase()==='path'){
       const d=el.getAttribute('d')||'';
@@ -1302,6 +1343,9 @@ function fixSvg(svg){if(svg.dataset.gpV6)return;svg.dataset.gpV6='1';
         el.setAttribute('x','275');el.setAttribute('width','96');
       }else if(x===1){ // Left seed boxes retain their original size.
       }else{el.setAttribute('x',oldToNew(x).toFixed(2));}
+    }else if(el.tagName.toLowerCase()==='foreignobject'){
+      const x=+el.getAttribute('x');
+      if(x>=319)el.setAttribute('x',x-44);else if(x>80)el.setAttribute('x',oldToNew(x).toFixed(2));
     }else if(el.tagName.toLowerCase()==='text'){
       const text=el.textContent||'',x=+el.getAttribute('x');
       const match=text.match(/^([AB])(36|37|38|39|40|41|44|45|50)$/);
@@ -1347,7 +1391,7 @@ function fix(svg){if(svg.dataset.gpV7)return;svg.dataset.gpV7='1';
   const s=d.match(/^M([\d.]+) ([\d.]+) H([\d.]+)$/);
   if(s)p.setAttribute('d',`M${map(+s[1]).toFixed(2)} ${s[2]} H${map(+s[3]).toFixed(2)}`);
  }
- for(const r of svg.querySelectorAll('rect')){
+ for(const r of svg.querySelectorAll('rect,foreignObject')){
   const x=+r.getAttribute('x');if(x<=1)continue;
   r.setAttribute('x',map(x).toFixed(2));
  }
@@ -1383,7 +1427,7 @@ function fix(svg){if(svg.dataset.gpV8)return;svg.dataset.gpV8='1';
   const s=d.match(/^M([\d.]+) ([\d.]+) H([\d.]+)$/);
   if(s)path.setAttribute('d',`M${map(+s[1]).toFixed(2)} ${s[2]} H${map(+s[3]).toFixed(2)}`);
  }
- for(const r of svg.querySelectorAll('rect')){const x=+r.getAttribute('x');if(x>1)r.setAttribute('x',map(x).toFixed(2));}
+ for(const r of svg.querySelectorAll('rect,foreignObject')){const x=+r.getAttribute('x');if(x>1)r.setAttribute('x',map(x).toFixed(2));}
  const labelX={36:84,37:84,38:115,39:115,40:115,41:115,44:139,45:139,50:163};
  for(const t of svg.querySelectorAll('text')){
   const content=t.textContent||'',m=content.match(/^[AB](36|37|38|39|40|41|44|45|50)$/);
@@ -1391,6 +1435,12 @@ function fix(svg){if(svg.dataset.gpV8)return;svg.dataset.gpV8='1';
    // Keep A36/A37 perfect as requested. Other labels use the same baseline relative to junction.
    t.setAttribute('font-size','7.2');
   }else{const x=+t.getAttribute('x');if(x>80)t.setAttribute('x',map(x).toFixed(2));}
+ }
+ const scoreX={36:104,37:104,38:133.5,39:133.5,40:133.5,41:133.5,44:157.5,45:157.5,50:181.5};
+ for(const score of svg.querySelectorAll('[data-score-match]')){
+  const x=scoreX[+score.dataset.scoreMatch];
+  const text=score.tagName.toLowerCase()==='text';
+  score.setAttribute('x',text?x+4:x);
  }
  svg.setAttribute('viewBox','0 0 310 334');
 }
