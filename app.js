@@ -417,6 +417,7 @@ let adminBusy = false;
 
 const tabs = ["results", "rules", "teams", "schedule", "league1", "league2", "tournament", "game", "admin"];
 function switchTab(tab) {
+  if (tab === "tournament") window.scrollTo(0, 0);
   document.querySelectorAll(".bottom-nav .tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   tabs.forEach((t) => document.getElementById(`panel-${t}`)?.classList.toggle("hidden", t !== tab));
   scheduleFitNames();
@@ -1707,6 +1708,7 @@ const style=document.createElement('style');style.textContent=`
 `;document.head.appendChild(style);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const seeds={A:['1位ー1','3位ー2','4位ー1','2位ー1','1位ー4','1位ー3','2位ー2','3位ー1','2位ー3','1位ー2'],B:['2位ー4','5位ー2','5位ー3','4位ー4','4位ー2','3位ー4','4位ー3','5位ー4','5位ー1','3位ー3']};
+let selectedTournamentCourt='A';
 function make(c,rows){
  const seedLabels=seeds[c],seedTeams=seedLabels.map(label=>window.GP_SEED_MAP?.[label]||''),S=seedLabels.map((label,i)=>seedTeams[i]||label),match=new Map(rows.map(r=>[+r.match_no,r]));
  const defs={36:[S[1],S[2]],37:[S[7],S[8]],38:[S[3],S[4]],39:[S[5],S[6]],40:[S[0],`${c}36勝者`],41:[`${c}37勝者`,S[9]],42:[`${c}40敗者`,`${c}38敗者`],43:[`${c}39敗者`,`${c}41敗者`],44:[`${c}40勝者`,`${c}38勝者`],45:[`${c}39勝者`,`${c}41勝者`],46:[`${c}36敗者`,`${c}37敗者`],47:[`${c}42敗者`,`${c}43敗者`],48:[`${c}42勝者`,`${c}43勝者`],49:[`${c}44敗者`,`${c}45敗者`],50:[`${c}44勝者`,`${c}45勝者`]};
@@ -1727,7 +1729,7 @@ function make(c,rows){
   let output='';
   if(short&&palette){
    const badgeWidth=short.length*badgeSize+4,badgeHeight=badgeSize+2;
-   output+=`<rect class="gp5-pref-badge" x="${x}" y="${baseline-badgeHeight+1}" width="${badgeWidth}" height="${badgeHeight}" rx="${badgeHeight/2}" fill="url(#gp-pref-${palette.id})" stroke="${palette.stroke}" stroke-width=".6"/>`;
+   output+=`<rect class="gp5-pref-badge" x="${x}" y="${baseline-badgeHeight+1}" width="${badgeWidth}" height="${badgeHeight}" rx="${badgeHeight/2}" fill="url(#gp-pref-${c}-${palette.id})" stroke="${palette.stroke}" stroke-width=".6"/>`;
    output+=`<text class="gp5-pref-label" x="${x+badgeWidth/2}" y="${baseline}" text-anchor="middle" fill="${palette.text}" font-size="${badgeSize}" font-weight="800">${esc(short)}</text>`;
    textX=x+badgeWidth+2;
   }
@@ -1752,7 +1754,7 @@ function make(c,rows){
  // Keep the seed label visible above the resolved team identity.
  for(let i=0;i<10;i++){
   const team=seedTeams[i];
-  nodes+=R(1,Y[i]-13,79,26,'url(#metalBlack)','#748392')+T(5,Y[i]-4,seedLabels[i],5.5,'#d4e0eb');
+  nodes+=R(1,Y[i]-13,79,26,`url(#${c}-metalBlack)`,'#748392')+T(5,Y[i]-4,seedLabels[i],5.5,'#d4e0eb');
   if(team)nodes+=bracketIdentity(team,3,Y[i]+6,75,7,5.5,'#fff');
  }
  // Match numbers exactly LEFT of the vertical segment, near its vertical midpoint.
@@ -1772,7 +1774,7 @@ function make(c,rows){
       nums+=`<rect data-score-match="${n}" data-score-side="${side}" data-score-role="vpoint-score-frame" x="${scoreX+10}" y="${sy}" width="9.3" height="11" rx="2" fill="#355eb5"/>`;
       nums+=`<text data-score-match="${n}" data-score-side="${side}" data-score-role="vpoint-score" x="${scoreX+14.65}" y="${sy+8}" text-anchor="middle" textLength="${vpointWidth}" lengthAdjust="spacingAndGlyphs" fill="#fff" font-size="7" font-weight="700">${esc(v.scores[side])}</text>`;
       if(v.k===side){
-       nums+=`<rect class="vpoint-svg-badge" data-score-match="${n}" data-score-side="${side}" data-score-role="vpoint-badge" x="${scoreX+20}" y="${sy+1}" width="7" height="7" rx="3.5" fill="url(#vpointMetal)"/>`;
+       nums+=`<rect class="vpoint-svg-badge" data-score-match="${n}" data-score-side="${side}" data-score-role="vpoint-badge" x="${scoreX+20}" y="${sy+1}" width="7" height="7" rx="3.5" fill="url(#${c}-vpointMetal)"/>`;
        nums+=`<text class="vpoint-svg-label" data-score-match="${n}" data-score-side="${side}" data-score-role="vpoint-label" x="${scoreX+23.5}" y="${sy+6.3}" text-anchor="middle" fill="#fff" font-size="4.5" font-weight="900">V</text>`;
       }
      }
@@ -1781,10 +1783,10 @@ function make(c,rows){
  
  const final=result(50),cy=y[50],finalStart=final.win?278:294;grey+=`<path d="M${finalStart} ${cy} H319" fill="none" stroke="${final.win?'#e11d48':'#687987'}" stroke-width="${final.win?2.8:1.1}"/>`;
  // Champion box is centred exactly on the final horizontal line.
- nodes+=R(319,cy-18,70,36,'url(#metalGold)','#fef08a',5)+T(323,cy-6,'🏆 優勝',8,'#231500',900)+bracketIdentity(final.win,218,cy+9,88,8,7,'#000');
- nodes+=R(319,cy+25,70,24,'url(#metalSilver)','#f8fafc',5)+T(323,cy+34,'🥈 準優勝',7,'#111827',900)+bracketIdentity(final.lose,218,cy+46,88,8,7,'#000');
- const prefGradients=Object.values(TOURNAMENT_PREF_STYLES).map(p=>`<linearGradient id="gp-pref-${p.id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${p.colors[0]}"/><stop offset=".48" stop-color="${p.colors[1]}"/><stop offset="1" stop-color="${p.colors[2]}"/></linearGradient>`).join('');
- const svg=`<svg viewBox="0 0 390 342" role="img" aria-label="${c}コート勝ち上がり表"><defs>${prefGradients}<linearGradient id="metalBlack" x2="1" y2="1"><stop stop-color="#303c49"/><stop offset=".5" stop-color="#0a0e13"/><stop offset="1" stop-color="#28313d"/></linearGradient><linearGradient id="metalGold" x2="1" y2="1"><stop stop-color="#fff3ae"/><stop offset=".5" stop-color="#dda91f"/><stop offset="1" stop-color="#91610c"/></linearGradient><linearGradient id="metalSilver" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#b7c1cd"/><stop offset="1" stop-color="#68788d"/></linearGradient><linearGradient id="vpointMetal" x2="1" y2="1"><stop stop-color="#ffb3b3"/><stop offset=".5" stop-color="#d71920"/><stop offset="1" stop-color="#76000b"/></linearGradient></defs>${grey}${red}${nodes}${nums}</svg>`;
+ nodes+=R(319,cy-18,70,36,`url(#${c}-metalGold)`,'#fef08a',5)+T(323,cy-6,'🏆 優勝',8,'#231500',900)+bracketIdentity(final.win,218,cy+9,88,8,7,'#000');
+ nodes+=R(319,cy+25,70,24,`url(#${c}-metalSilver)`,'#f8fafc',5)+T(323,cy+34,'🥈 準優勝',7,'#111827',900)+bracketIdentity(final.lose,218,cy+46,88,8,7,'#000');
+ const prefGradients=Object.values(TOURNAMENT_PREF_STYLES).map(p=>`<linearGradient id="gp-pref-${c}-${p.id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${p.colors[0]}"/><stop offset=".48" stop-color="${p.colors[1]}"/><stop offset="1" stop-color="${p.colors[2]}"/></linearGradient>`).join('');
+ const svg=`<svg viewBox="0 0 390 342" role="img" aria-label="${c}コート勝ち上がり表"><defs>${prefGradients}<linearGradient id="${c}-metalBlack" x2="1" y2="1"><stop stop-color="#303c49"/><stop offset=".5" stop-color="#0a0e13"/><stop offset="1" stop-color="#28313d"/></linearGradient><linearGradient id="${c}-metalGold" x2="1" y2="1"><stop stop-color="#fff3ae"/><stop offset=".5" stop-color="#dda91f"/><stop offset="1" stop-color="#91610c"/></linearGradient><linearGradient id="${c}-metalSilver" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#b7c1cd"/><stop offset="1" stop-color="#68788d"/></linearGradient><linearGradient id="${c}-vpointMetal" x2="1" y2="1"><stop stop-color="#ffb3b3"/><stop offset=".5" stop-color="#d71920"/><stop offset="1" stop-color="#76000b"/></linearGradient></defs>${grey}${red}${nodes}${nums}</svg>`;
  const titles={42:'5位・7位への振り分け',43:'5位・7位への振り分け',46:'9位決定戦',47:'7位決定戦',48:'5位決定戦',49:'3位決定戦'};
  const cards=[42,43,46,47,48,49].map(n=>{
   const v=result(n),done=v.scores.every(score=>score!=null);
@@ -1794,13 +1796,30 @@ function make(c,rows){
    ${v.names.map((name,i)=>{const won=v.k===i;return `<div class="team-line"><div class="team-left">${prefBadge(name)}<span class="match-team-name">${esc(name)}</span>${won?'<span class="win-badge" aria-label="勝利">Win</span>':''}</div>${scoreCell(scoreMatch,i===0?'a':'b',won)}</div>`;}).join('')}
   </div>`;
  }).join('');
- return `<section class="gp5"><h3>${c==='A'?'GRAND PRIX':'CHALLENGE'} TOURNAMENT（${c}コート）</h3><div class="bracket5">${svg}</div><div class="below5"><h4>順位決定戦・振り分け戦（試合順）</h4><div class="cards5">${cards}</div></div></section>`;
+ return `<section class="gp5" data-tournament-panel="${c}"${c===selectedTournamentCourt?'':' hidden'}><h3>${c==='A'?'GRAND PRIX':'CHALLENGE'} TOURNAMENT（${c}コート）</h3><div class="bracket5">${svg}</div><div class="below5"><h4>順位決定戦・振り分け戦（試合順）</h4><div class="cards5">${cards}</div></div></section>`;
+}
+function selectTournamentCourt(court) {
+ if(court!=='A'&&court!=='B')return;
+ selectedTournamentCourt=court;
+ const el=document.getElementById('panel-tournament');
+ if(!el)return;
+ el.querySelectorAll('[data-tournament-court]').forEach(button=>{
+  button.setAttribute('aria-pressed',String(button.dataset.tournamentCourt===court));
+ });
+ el.querySelectorAll('[data-tournament-panel]').forEach(panel=>{
+  panel.hidden=panel.dataset.tournamentPanel!==court;
+ });
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{fitBracketTeamNames();fitMatchNames();}));
 }
 function update() {
  const el=document.getElementById('panel-tournament');
  if(!el)return;
  const data=window.GP_TEST_MATCHES||matches.filter(match=>match.stage==='tournament');
- el.innerHTML='<h2 class="section-heading">トーナメント表</h2>'+['A','B'].map(c=>make(c,data.filter(r=>r.court===c))).join('');
+ const buttons=`<div class="tournament-court-switch" role="group" aria-label="トーナメントの切り替え">
+  <button type="button" class="tournament-court-button" data-tournament-court="A" aria-pressed="${selectedTournamentCourt==='A'}">Aコート・グランプリ</button>
+  <button type="button" class="tournament-court-button" data-tournament-court="B" aria-pressed="${selectedTournamentCourt==='B'}">Bコート・チャレンジ</button>
+ </div>`;
+ el.innerHTML='<h2 class="section-heading">トーナメント表</h2>'+buttons+['A','B'].map(c=>make(c,data.filter(r=>r.court===c))).join('');
  requestAnimationFrame(()=>requestAnimationFrame(()=>{fitBracketTeamNames();fitMatchNames();}));
 }
 let tournamentRefreshInFlight=false;
@@ -1833,6 +1852,11 @@ async function refreshTournamentData() {
  }
 }
 document.addEventListener('click',e=>{
+ const courtButton=e.target.closest('[data-tournament-court]');
+ if(courtButton){
+  selectTournamentCourt(courtButton.dataset.tournamentCourt);
+  return;
+ }
  if(!e.target.closest('[data-tab="tournament"]'))return;
  update();
  void refreshTournamentData();
