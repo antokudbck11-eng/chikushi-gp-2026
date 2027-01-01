@@ -466,14 +466,14 @@ select.gp-select option {
   height: 180%;
   transform: skewX(-24deg);
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
-  animation: badge-glint 4.8s ease-in-out infinite;
+  animation: badge-glint 4.2s ease-in-out infinite;
   pointer-events: none;
 }
 
 @keyframes badge-glint {
-  0%, 78% { left: -120%; opacity: 0; }
-  82% { opacity: 1; }
-  95% { left: 160%; opacity: 1; }
+  0%, 72% { left: -120%; opacity: 0; }
+  78% { opacity: 1; }
+  94% { left: 160%; opacity: 1; }
   100% { left: 160%; opacity: 0; }
 }
 
@@ -1115,7 +1115,7 @@ th.num, td.num { text-align: right; }
 #panel-teams .team-one-line .pref-badge::after {
   position:absolute; pointer-events:none;
   width:65%; height:180%; top:-40%;
-  animation:badge-glint 4.8s ease-in-out infinite;
+  animation:badge-glint 4.2s ease-in-out infinite;
 }
 
 /* FIX: スケジュールのA/Bコートはスマホでも必ず左右2列。
@@ -1154,18 +1154,18 @@ th.num, td.num { text-align: right; }
 .match-card .match-team-name { display:inline-block; min-width:0; white-space:nowrap; overflow:visible; text-overflow:clip; flex:0 1 auto; letter-spacing:-.035em; }
 .match-card .pref-badge, .match-card .win-badge { flex:0 0 auto; }
 .match-card .win-badge { position:relative; isolation:isolate; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; padding:0; margin-left:2px; border-radius:50%; border:1px solid #fff0a8; background:linear-gradient(135deg,#9b6817 0%,#fff5b3 30%,#d49a2b 55%,#fff0a0 76%,#8e5d12 100%); color:#4b2b00; font-weight:950; font-size:12px; box-shadow:inset 0 1px 2px #fff9,0 0 5px #e7bc4b88; }
-.match-card .win-badge::after {content:"";position:absolute;top:-40%;left:-120%;width:65%;height:180%;transform:skewX(-24deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);animation:badge-glint 4.8s ease-in-out infinite;pointer-events:none;}
+.match-card .win-badge::after {content:"";position:absolute;top:-40%;left:-120%;width:65%;height:180%;transform:skewX(-24deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);animation:badge-glint 4.2s ease-in-out infinite;pointer-events:none;}
 .gp5 .gp5-sheen-clip { pointer-events:none; }
-.gp5 .gp5-sheen { opacity:0; transform-box:fill-box; animation:gp5-shine-sweep 4.8s ease-in-out infinite; }
-.gp5 .gp5-champion-box { animation:gp5-champion-glow 7.2s ease-in-out infinite; }
+.gp5 .gp5-sheen { opacity:0; transform-box:fill-box; transform-origin:center; animation:gp5-shine-sweep 4.2s ease-in-out infinite; }
+.gp5 .gp5-champion-box { animation:gp5-champion-glow 4s ease-in-out infinite; }
 @keyframes gp5-shine-sweep {
-  0%,78%,100% { transform:translateX(-100%); opacity:0; }
-  82% { opacity:.9; }
-  95% { transform:translateX(100%); opacity:.9; }
+  0%,72%,100% { transform:translateX(-236%) skewX(-24deg); opacity:0; }
+  78% { opacity:1; }
+  94% { transform:translateX(300%) skewX(-24deg); opacity:1; }
 }
 @keyframes gp5-champion-glow {
-  0%,100% { filter:drop-shadow(0 0 2px rgba(255,231,128,.42)); }
-  50% { filter:drop-shadow(0 0 8px rgba(255,231,128,.95)); }
+  0%,100% { filter:drop-shadow(0 0 4px rgba(255,231,128,.68)); }
+  50% { filter:drop-shadow(0 0 12px rgba(255,231,128,1)); }
 }
 .match-status {display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;}
 .match-status.status-done {background:#1d4ed8;color:#fff;}
@@ -1534,16 +1534,16 @@ th.num, td.num { text-align: right; }
 .pref-badge,
 .match-card .win-badge,
 .gp5 .gp5-pref-badge {
-  animation:badge-aura 7.2s ease-in-out infinite;
+  animation:badge-aura 4s ease-in-out infinite;
 }
 @keyframes badge-aura {
-  0%,100% { filter:drop-shadow(0 0 1px rgba(255,239,164,.28)); }
-  50% { filter:drop-shadow(0 0 5px rgba(255,239,164,.82)); }
+  0%,100% { filter:drop-shadow(0 0 2px rgba(255,239,164,.55)); }
+  50% { filter:drop-shadow(0 0 8px rgba(255,239,164,1)); }
 }
-.podium-first { animation:podium-aura 7.2s ease-in-out infinite; }
+.podium-first { animation:podium-aura 4s ease-in-out infinite; }
 @keyframes podium-aura {
-  0%,100% { box-shadow:0 0 22px rgba(250,204,21,.45),inset 0 1px 0 rgba(255,255,255,.9); }
-  50% { box-shadow:0 0 32px rgba(250,204,21,.72),inset 0 1px 0 rgba(255,255,255,.95); }
+  0%,100% { box-shadow:0 0 30px rgba(250,204,21,.62),inset 0 1px 0 rgba(255,255,255,.9); }
+  50% { box-shadow:0 0 42px rgba(250,204,21,.92),inset 0 1px 0 rgba(255,255,255,.98); }
 }
 @media(prefers-reduced-motion:reduce) {
   .pref-badge,
