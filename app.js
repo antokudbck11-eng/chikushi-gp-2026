@@ -692,6 +692,38 @@ function fitMatchNames() {
   });
 }
 
+function fitFinalResultNames() {
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) return;
+
+  const fitName = (el, available) => {
+    el.style.transform = "";
+    if (available <= 0) return;
+    const styles = getComputedStyle(el);
+    const text = el.textContent || "";
+    const size = parseFloat(styles.fontSize) || 12;
+    ctx.font = `${styles.fontWeight} ${size}px ${styles.fontFamily}`;
+    const spacing = parseFloat(styles.letterSpacing) || 0;
+    const width = ctx.measureText(text).width + spacing * Math.max(0, text.length - 1);
+    if (width > available) {
+      el.style.transform = `scaleX(${Math.max(0, available - 1) / width})`;
+    }
+  };
+
+  document.querySelectorAll(".final-ranking-card .podium-identity").forEach(identity => {
+    const team = identity.querySelector(".podium-team");
+    if (!team) return;
+    const badge = identity.querySelector(".pref-badge");
+    const gap = parseFloat(getComputedStyle(identity).columnGap) || 0;
+    const badgeWidth = badge ? badge.getBoundingClientRect().width + gap : 0;
+    fitName(team, identity.clientWidth - badgeWidth);
+  });
+
+  document.querySelectorAll(".final-ranking-card .rank-team").forEach(team => {
+    fitName(team, team.clientWidth);
+  });
+}
+
 function fitLabelToWidth(el, available, ctx, wrapWhenNeeded = false) {
   if (available <= 0) return;
   el.style.cssText = "";
@@ -1112,6 +1144,7 @@ function renderResults() {
       ${renderPodiumBlock("③ チャレンジトーナメント 最終順位", chRanks)}
     </div>
   `;
+  requestAnimationFrame(() => requestAnimationFrame(fitFinalResultNames));
 }
 
   const PDF_TEAM_ORDER = [{name:"RISING SUN",note:"筑紫グランプリ前回大会優勝"},{name:"高蔵パワードリーム",note:"夏福岡県大会・全国大会優勝（夏福岡県代表）"},{name:"オオハタブレイカーズ",note:"夏大分県大会優勝・全国大会第3位（夏大分県代表）"},{name:"大村BLAZE",note:"夏長崎県大会優勝（夏長崎県代表）"},{name:"勝山ドッジファイターズ",note:"夏山口県大会優勝（夏山口県代表）"},{name:"シュネル鍋島",note:"夏佐賀県大会優勝（夏佐賀県代表）"},{name:"飯倉シャイニングキッズ",note:"夏福岡県大会準優勝（夏福岡県代表）"},{name:"ADVANCE☆西大村",note:"夏長崎県大会準優勝"},{name:"富任ドッジボールクラブ",note:"夏山口県大会準優勝"},{name:"三股ファイターズ",note:"夏宮崎県大会準優勝"},{name:"八雲スターウォーカーズ",note:"夏島根県大会ベスト4"},{name:"ゴールデンファイターズ亀山南",note:"夏広島県大会ベスト8"},{name:"周船寺エンジェルス",note:"夏福岡県大会ベスト8"},{name:"高取ファイターズ",note:"夏福岡県大会ベスト16"},{name:"香住丘",note:"筑紫リーグ新人戦2026優勝"},{name:"添田フレンズ",note:"筑紫リーグ推薦"},{name:"あいあいモンキーズ",note:"筑紫リーグ"},{name:"リトルWink",note:"筑紫リーグ"},{name:"福津フェニックス",note:"筑紫リーグ"},{name:"安徳フェニックス",note:"夏福岡県大会ベスト16（筑紫リーグ）"}];
@@ -1144,6 +1177,7 @@ function renderResults() {
       fitBracketTeamNames();
       fitLeagueTableNames();
       fitTeamNames();
+      fitFinalResultNames();
     }));
   }
   window.addEventListener("resize", scheduleFitNames);

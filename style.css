@@ -482,9 +482,9 @@ select.gp-select option {
 .pref-badge[data-pref="山口県"] { background: linear-gradient(135deg, #4ade80 0%, #15803d 48%, #14532d 100%); border-color: rgba(187, 247, 208, 0.75); }
 .pref-badge[data-pref="宮崎県"] { background: linear-gradient(135deg, #fdba74 0%, #ea580c 48%, #7c2d12 100%); border-color: rgba(254, 215, 170, 0.75); }
 .pref-badge[data-pref="大分県"] { background: linear-gradient(135deg, #f9a8d4 0%, #db2777 48%, #831843 100%); border-color: rgba(251, 207, 232, 0.75); }
-.pref-badge[data-pref="佐賀県"] { background: linear-gradient(135deg, #fef08a 0%, #eab308 48%, #854d0e 100%); color: #1e293b; border-color: rgba(254, 249, 195, 0.85); }
-.pref-badge[data-pref="島根県"] { background: linear-gradient(135deg, #f1f5f9 0%, #94a3b8 48%, #475569 100%); color: #0f172a; border-color: rgba(255, 255, 255, 0.85); }
-.pref-badge[data-pref="広島県"] { background: linear-gradient(135deg, #fde68a 0%, #d97706 48%, #78350f 100%); color: #1e1b08; border-color: rgba(254, 243, 199, 0.85); }
+.pref-badge[data-pref="佐賀県"] { background: linear-gradient(135deg, #fef08a 0%, #eab308 48%, #854d0e 100%); color: #fff; border-color: rgba(254, 249, 195, 0.85); }
+.pref-badge[data-pref="島根県"] { background: linear-gradient(135deg, #f1f5f9 0%, #94a3b8 48%, #475569 100%); color: #fff; border-color: rgba(255, 255, 255, 0.85); }
+.pref-badge[data-pref="広島県"] { background: linear-gradient(135deg, #fde68a 0%, #d97706 48%, #78350f 100%); color: #fff; border-color: rgba(254, 243, 199, 0.85); }
 
 @media (prefers-reduced-motion: reduce) {
   .pref-badge::after,
@@ -760,7 +760,7 @@ select.gp-select option {
   align-items: center;
   gap: 12px;
   padding: 20px 16px;
-  color: #1e1400;
+  color: #000;
   background: linear-gradient(135deg, #fff3b0 0%, #eab308 36%, #b45309 75%, #fde047 100%);
   border: 2px solid #fef08a;
   box-shadow: 0 0 22px rgba(250, 204, 21, .45), inset 0 1px 0 rgba(255, 255, 255, .9);
@@ -802,13 +802,13 @@ select.gp-select option {
   padding: 12px 16px;
 }
 .podium-place-2 {
-  color: #1e293b;
+  color: #000;
   background: linear-gradient(135deg, #fff 0%, #cbd5e1 38%, #64748b 78%, #e2e8f0 100%);
   border: 2px solid #f1f5f9;
   box-shadow: 0 0 18px rgba(226, 232, 240, .35), inset 0 1px 0 rgba(255, 255, 255, .95);
 }
 .podium-place-3 {
-  color: #fff7ed;
+  color: #000;
   background: linear-gradient(135deg, #fed7aa 0%, #c2410c 42%, #7c2d12 78%, #fdba74 100%);
   border: 2px solid #fdba74;
   box-shadow: 0 0 18px rgba(251, 146, 60, .35), inset 0 1px 0 rgba(255, 255, 255, .75);
@@ -839,9 +839,10 @@ select.gp-select option {
 .rank-list-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
+  min-width: 0;
   min-height: 34px;
-  padding: 5px 9px;
+  padding: 5px 9px 5px 17px;
   border-radius: 9px;
   background: var(--card-2);
   border: 1px solid var(--border);
@@ -849,13 +850,17 @@ select.gp-select option {
 }
 
 .rank-badge {
+  flex: 0 0 40px;
+  width: 40px;
+  min-width: 40px;
+  margin-right: 7px;
+  text-align: center;
   font-weight: 800;
   color: #fde68a;
-  min-width: 44px;
 }
 :root[data-theme="light"] .rank-badge { color: #991b1b; }
 .rank-list-row .pref-badge { flex: 0 0 auto; }
-.rank-team { font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -0.03em; }
+.rank-team { display: block; font-weight: 700; flex: 1; min-width: 0; overflow: visible; text-overflow: clip; white-space: nowrap; letter-spacing: -0.03em; transform-origin: left center; }
 
 @media (max-width: 760px) {
   .podium-secondary { grid-template-columns: 1fr; }
@@ -1153,13 +1158,13 @@ th.num, td.num { text-align: right; }
 /* Podium: centered prefecture badge and name on one line */
 .podium-card { min-width:0; }
 .podium-identity { display:flex; align-items:center; justify-content:center; gap:5px; max-width:100%; min-width:0; overflow:hidden; }
-.podium-identity .podium-team { min-width:0; flex:0 1 auto; width:auto; font-size:clamp(9px,1.3vw,17px); overflow:hidden; text-overflow:clip; white-space:nowrap; }
+.podium-identity .podium-team { min-width:0; flex:0 0 auto; width:max-content; font-size:clamp(9px,1.3vw,17px); overflow:visible; text-overflow:clip; white-space:nowrap; transform-origin:left center; }
 .podium-identity .pref-badge { flex:0 0 auto; font-size:8px; padding:1px 3px; }
 @media(max-width:760px){.podium-identity .podium-team{font-size:clamp(9px,3.5vw,17px)}}
 .podium-first .podium-identity { justify-content:flex-start; }
 .podium-first .podium-identity { font-size:clamp(18px,4vw,30px); }
 .podium-first .podium-identity .pref-badge { font-size:17px; padding:2px 5px; }
-.podium-first .podium-identity .podium-team { font-size:inherit; white-space:normal; overflow-wrap:anywhere; }
+.podium-first .podium-identity .podium-team { font-size:inherit; white-space:nowrap; overflow-wrap:normal; }
 .podium-place .podium-identity { justify-content:flex-start; }
 .podium-place .podium-identity { font-size:17px; }
 .podium-place .podium-identity .pref-badge { font-size:inherit; padding:2px 5px; }
