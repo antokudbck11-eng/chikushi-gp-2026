@@ -1668,7 +1668,7 @@ async function load() {
 
   const gameEl = document.getElementById("panel-game");
   if (gameEl) {
-    import("./game.js")
+    import("./game.js?v=20270102-minigame-v1")
       .then((m) => {
         if (typeof m.mountReactionGame === "function") {
           m.mountReactionGame(gameEl, sb);

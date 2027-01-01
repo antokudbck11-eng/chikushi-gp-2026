@@ -31,10 +31,11 @@ function loadScores() {
       tap: Array.isArray(parsed.tap) ? parsed.tap : [],
       reflex: Array.isArray(parsed.reflex) ? parsed.reflex : [],
       stop: Array.isArray(parsed.stop) ? parsed.stop : [],
-      flash: Array.isArray(parsed.flash) ? parsed.flash : []
+      flash: Array.isArray(parsed.flash) ? parsed.flash : [],
+      flash7: Array.isArray(parsed.flash7) ? parsed.flash7 : []
     };
   } catch (e) {
-    return { tap: [], reflex: [], stop: [], flash: [] };
+    return { tap: [], reflex: [], stop: [], flash: [], flash7: [] };
   }
 }
 
@@ -45,7 +46,7 @@ function saveScores(scores) {
 }
 
 export function resetMinigameScores() {
-  const empty = { tap: [], reflex: [], stop: [], flash: [] };
+  const empty = { tap: [], reflex: [], stop: [], flash: [], flash7: [] };
   saveScores(empty);
   window.dispatchEvent(new CustomEvent("cgp-scores-reset"));
 }
@@ -77,22 +78,18 @@ export function mountReactionGame(container, sb = null) {
   let tapTimeLeft = 10.0;
   let tapCount = 0;
 
-  // ② 反射神経
-  let reflexTimer = null;
-  let reflexPhase = "idle"; // idle | waiting | ready | done
-  let reflexGoAt = 0;
-
-  // ③ 目押し
+  // ② 目押し
   let stopRaf = null;
   let stopStart = 0;
   let stopRunning = false;
   let stopCurrent = 0;
   const stopTarget = 7.77;
 
-  // ④ フラッシュ記憶
+  // ③ フラッシュ記憶
   let flashTimer = null;
   let flashTarget = null;
   let flashChoices = [];
+  let flashSequence = [];
   let flashRound = 0;
   let flashScore = 0;
   let flashPhase = "idle"; // idle | showing | choosing | done
@@ -100,12 +97,10 @@ export function mountReactionGame(container, sb = null) {
   function clearAllTimers() {
     if (tapTimer) { clearInterval(tapTimer); tapTimer = null; }
     if (tapSpawnTimer) { clearInterval(tapSpawnTimer); tapSpawnTimer = null; }
-    if (reflexTimer) { clearTimeout(reflexTimer); reflexTimer = null; }
     if (stopRaf) { cancelAnimationFrame(stopRaf); stopRaf = null; }
     if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
     tapRunning = false;
     stopRunning = false;
-    reflexPhase = "idle";
   }
 
   function evaluateTop10(gameKey, label, value, higherIsBetter = true) {
@@ -215,9 +210,8 @@ export function mountReactionGame(container, sb = null) {
         </div>
         <div class="toolbar" style="margin-bottom:0;">
           <button type="button" class="${activeGame === "tap" ? "primary-btn" : "ghost-btn"}" data-game="tap">① 10秒連打</button>
-          <button type="button" class="${activeGame === "reflex" ? "primary-btn" : "ghost-btn"}" data-game="reflex">② 反射神経</button>
-          <button type="button" class="${activeGame === "stop" ? "primary-btn" : "ghost-btn"}" data-game="stop">③ 7.77目押し</button>
-          <button type="button" class="${activeGame === "flash" ? "primary-btn" : "ghost-btn"}" data-game="flash">④ フラッシュ記憶</button>
+          <button type="button" class="${activeGame === "stop" ? "primary-btn" : "ghost-btn"}" data-game="stop">② 7.77目押し</button>
+          <button type="button" class="${activeGame === "flash" ? "primary-btn" : "ghost-btn"}" data-game="flash">③ フラッシュ記憶</button>
         </div>
       </div>
       <div id="gp-stage"></div>
@@ -236,12 +230,11 @@ export function mountReactionGame(container, sb = null) {
     });
 
     if (activeGame === "tap") renderTapGame();
-    if (activeGame === "reflex") renderReflexGame();
     if (activeGame === "stop") renderStopGame();
     if (activeGame === "flash") renderFlashGame();
   }
 
-  // ① 10秒連打（出現間隔を2倍速＋2個同時出現でボタン量を約2倍以上）
+  // ① 10秒連打
   function renderTapGame() {
     const stage = container.querySelector("#gp-stage");
     if (!stage) return;
@@ -309,7 +302,7 @@ export function mountReactionGame(container, sb = null) {
       if (msgEl) msgEl.textContent = "次々出るボールをタップしまくれ！";
       arena.innerHTML = "";
       spawnBallBatch();
-      tapSpawnTimer = setInterval(spawnBallBatch, 210);
+      tapSpawnTimer = setInterval(spawnBallBatch, 420);
       const startedAt = performance.now();
       tapTimer = setInterval(() => {
         const elapsed = (performance.now() - startedAt) / 1000;
@@ -328,77 +321,13 @@ export function mountReactionGame(container, sb = null) {
     bindTop10Prompt("tap", () => updateRankArea("tap", "① 10秒連打"));
   }
 
-  // ② 反射神経（ドッジボール型ボタン）
-  function renderReflexGame() {
-    const stage = container.querySelector("#gp-stage");
-    if (!stage) return;
-    stage.innerHTML = `
-      <div class="card" style="text-align:center;">
-        <h3 style="margin:0 0 6px;">② ドッジボール反射神経チャレンジ</h3>
-        <p class="muted" style="margin:0 0 14px;font-size:12px;">ボールが赤く光ったらすぐタップ！早押し（ms）で競います。</p>
-        <div style="display:flex;justify-content:center;align-items:center;min-height:190px;">
-          <button id="dodge-ball-btn" type="button" class="dodge-ball-btn idle">
-            <span class="dodge-ball-seam"></span>
-            <span id="dodge-ball-label" class="dodge-ball-label">スタート</span>
-          </button>
-        </div>
-        <div id="reflex-msg" class="muted" style="font-size:13px;margin-top:10px;">ボールを押して開始</div>
-      </div>
-      <div id="gp-claim-host">${top10PromptHtml("reflex")}</div>
-      ${rankingHtml("reflex", "② 反射神経（速い順）")}
-    `;
-
-    const ballBtn = stage.querySelector("#dodge-ball-btn");
-    const ballLabel = stage.querySelector("#dodge-ball-label");
-    const msgEl = stage.querySelector("#reflex-msg");
-
-    function setBallState(state, text) {
-      reflexPhase = state;
-      ballBtn.className = `dodge-ball-btn ${state}`;
-      ballLabel.textContent = text;
-    }
-
-    ballBtn?.addEventListener("click", () => {
-      if (reflexPhase === "idle" || reflexPhase === "done") {
-        clearAllTimers();
-        pendingEntry = null;
-        setBallState("waiting", "待て…");
-        msgEl.textContent = "赤く光るまで待って！";
-        const waitMs = 1100 + Math.random() * 2200;
-        reflexTimer = setTimeout(() => {
-          reflexGoAt = performance.now();
-          setBallState("ready", "今だ！");
-          msgEl.textContent = "タップ！！";
-        }, waitMs);
-        return;
-      }
-
-      if (reflexPhase === "waiting") {
-        clearAllTimers();
-        setBallState("done", "お手つき");
-        msgEl.textContent = "早すぎ！赤く光ってから押そう。";
-        return;
-      }
-
-      if (reflexPhase === "ready") {
-        const ms = Math.round(performance.now() - reflexGoAt);
-        clearAllTimers();
-        setBallState("done", `${ms}ms`);
-        msgEl.textContent = `反応速度：${ms} ms`;
-        evaluateTop10("reflex", `${ms}ms`, ms, false);
-        updateRankArea("reflex", "② 反射神経（速い順）");
-      }
-    });
-    bindTop10Prompt("reflex", () => updateRankArea("reflex", "② 反射神経（速い順）"));
-  }
-
-  // ③ 7.77目押し
+  // ② 7.77目押し
   function renderStopGame() {
     const stage = container.querySelector("#gp-stage");
     if (!stage) return;
     stage.innerHTML = `
       <div class="card" style="text-align:center;">
-        <h3 style="margin:0 0 6px;">③ ピッタリ止める！内野カウント（目標 ${stopTarget.toFixed(2)}）</h3>
+        <h3 style="margin:0 0 6px;">② ピッタリ止める！内野カウント（目標 ${stopTarget.toFixed(2)}）</h3>
         <div id="stop-num" style="font-size:44px;font-weight:900;margin:10px 0;color:#fde68a;">${stopCurrent.toFixed(2)}</div>
         <div class="toolbar" style="justify-content:center;">
           <button id="stop-start" class="primary-btn" type="button" style="padding:10px 22px;font-size:14px;">スタート</button>
@@ -407,7 +336,7 @@ export function mountReactionGame(container, sb = null) {
         <div id="stop-msg" class="muted" style="font-size:13px;margin-top:8px;"></div>
       </div>
       <div id="gp-claim-host">${top10PromptHtml("stop")}</div>
-      ${rankingHtml("stop", "③ 7.77目押し（誤差が小さい順）")}
+      ${rankingHtml("stop", "② 7.77目押し（誤差が小さい順）")}
     `;
 
     const numEl = stage.querySelector("#stop-num");
@@ -442,83 +371,98 @@ export function mountReactionGame(container, sb = null) {
       const diff = Math.abs(stopCurrent - stopTarget);
       msgEl.textContent = `結果：${stopCurrent.toFixed(2)}（誤差 ±${diff.toFixed(2)}）`;
       evaluateTop10("stop", `${stopCurrent.toFixed(2)} (±${diff.toFixed(2)})`, Number(diff.toFixed(3)), false);
-      updateRankArea("stop", "③ 7.77目押し（誤差が小さい順）");
+      updateRankArea("stop", "② 7.77目押し（誤差が小さい順）");
     });
-    bindTop10Prompt("stop", () => updateRankArea("stop", "③ 7.77目押し（誤差が小さい順）"));
+    bindTop10Prompt("stop", () => updateRankArea("stop", "② 7.77目押し（誤差が小さい順）"));
   }
 
-  // ④ フラッシュ記憶（表示時間 250ms = 0.25秒）
+  // ③ フラッシュ記憶
   function renderFlashGame() {
     const stage = container.querySelector("#gp-stage");
     if (!stage) return;
 
     stage.innerHTML = `
       <div class="card" style="text-align:center;">
-        <h3 style="margin:0 0 6px;">④ チーム名・県名フラッシュ記憶（全5問・0.25秒）</h3>
+        <h3 style="margin:0 0 6px;">③ フラッシュ記憶（全7問）</h3>
+        <p class="muted" style="margin:0 0 12px;font-size:12px;">3チームが0.2秒ごとに順番に表示されます。4択から表示されなかったチームを選ぼう。</p>
         <div id="flash-box" style="min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:12px;background:var(--card-2);border:1px solid var(--border);margin-bottom:12px;">
           <button id="flash-start" class="primary-btn" type="button" style="padding:10px 22px;font-size:14px;">チャレンジ開始</button>
         </div>
-        <div id="flash-choices" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;"></div>
+        <div id="flash-choices" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;"></div>
       </div>
-      <div id="gp-claim-host">${top10PromptHtml("flash")}</div>
-      ${rankingHtml("flash", "④ フラッシュ記憶")}
+      <div id="gp-claim-host">${top10PromptHtml("flash7")}</div>
+      ${rankingHtml("flash7", "③ フラッシュ記憶")}
     `;
 
     const box = stage.querySelector("#flash-box");
     const choicesEl = stage.querySelector("#flash-choices");
 
     function nextRound() {
-      if (flashRound >= 5) {
+      if (flashRound >= 7) {
         flashPhase = "done";
-        evaluateTop10("flash", `${flashScore}/5問`, flashScore, true);
+        evaluateTop10("flash7", `${flashScore}/7問`, flashScore, true);
         box.innerHTML = `
-          <div style="font-size:20px;font-weight:900;">全5問クリア！スコア：${flashScore} / 5点</div>
+          <div style="font-size:20px;font-weight:900;">全7問終了！スコア：${flashScore} / 7点</div>
           <button id="flash-retry" class="primary-btn" type="button">もう一度遊ぶ</button>
         `;
         choicesEl.innerHTML = "";
         box.querySelector("#flash-retry")?.addEventListener("click", () => startGame());
-        updateRankArea("flash", "④ フラッシュ記憶");
+        updateRankArea("flash7", "③ フラッシュ記憶");
         return;
       }
 
       flashRound += 1;
       flashPhase = "showing";
-      const pool = [...teams].sort(() => Math.random() - 0.5);
-      flashTarget = pool[0];
-      flashChoices = pool.slice(0, 4).sort(() => Math.random() - 0.5);
+      const pool = [...teams].sort(() => Math.random() - 0.5).slice(0, 4);
+      flashTarget = pool[3];
+      flashSequence = pool.slice(0, 3);
+      flashChoices = [...pool].sort(() => Math.random() - 0.5);
       choicesEl.innerHTML = "";
 
-      box.innerHTML = `
-        <div class="muted" style="font-size:12px;">第${flashRound}問 / 5問（一瞬！）</div>
-        <div style="font-size:21px;font-weight:900;">${flashTarget.name}</div>
-        <span class="pref-badge" data-pref="${escapeAttr(flashTarget.pref || "")}">${flashTarget.pref || "出場チーム"}</span>
-      `;
+      let sequenceIndex = 0;
+      const showNextTeam = () => {
+        if (flashPhase !== "showing") return;
+        if (sequenceIndex >= flashSequence.length) {
+          flashPhase = "choosing";
+          box.innerHTML = `<div class="muted" style="font-size:12px;">第${flashRound}問 / 7問</div><div style="font-size:16px;font-weight:800;">表示されなかったチームは？</div>`;
+          choicesEl.innerHTML = flashChoices.map((team) => `
+            <button type="button" class="ghost-btn" data-team="${escapeAttr(team.name)}" style="padding:12px 8px;text-align:center;min-width:0;overflow-wrap:anywhere;">
+              ${team.name}<br><span class="muted" style="font-size:10px;">${team.pref || ""}</span>
+            </button>
+          `).join("");
 
-      flashTimer = setTimeout(() => {
-        flashPhase = "choosing";
-        box.innerHTML = `<div style="font-size:16px;font-weight:800;">さっき出たチームはどれ？</div>`;
-        choicesEl.innerHTML = flashChoices.map((c) => `
-          <button type="button" class="ghost-btn" data-team="${escapeAttr(c.name)}" style="padding:10px;text-align:center;">
-            ${c.name}<br><span class="muted" style="font-size:10px;">${c.pref || ""}</span>
-          </button>
-        `).join("");
-
-        choicesEl.querySelectorAll("[data-team]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            if (flashPhase !== "choosing") return;
-            flashPhase = "done";
-            const picked = btn.dataset.team;
-            const ok = picked === flashTarget.name;
-            if (ok) flashScore += 1;
-            box.innerHTML = `
-              <div style="font-size:18px;font-weight:900;color:${ok ? "#4ade80" : "#fb7185"};">${ok ? "○ 正解！" : "× 残念！"}</div>
-              <div style="font-size:13px;">正解：<b>${flashTarget.name}</b>（${flashTarget.pref || ""}）</div>
-            `;
-            choicesEl.innerHTML = "";
-            flashTimer = setTimeout(nextRound, 900);
+          choicesEl.querySelectorAll("[data-team]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              if (flashPhase !== "choosing") return;
+              flashPhase = "done";
+              const picked = btn.dataset.team;
+              const ok = picked === flashTarget.name;
+              if (ok) flashScore += 1;
+              box.innerHTML = `
+                <div class="muted" style="font-size:12px;">第${flashRound}問 / 7問</div>
+                <div style="font-size:18px;font-weight:900;color:${ok ? "#4ade80" : "#fb7185"};">${ok ? "○ 正解！" : "× 残念！"}</div>
+                <div style="font-size:13px;">表示されなかったチーム：<b>${flashTarget.name}</b></div>
+                <div style="font-size:13px;">現在の得点：${flashScore} / 7点</div>
+              `;
+              choicesEl.innerHTML = "";
+              flashTimer = setTimeout(nextRound, 900);
+            });
           });
-        });
-      }, 250);
+          return;
+        }
+
+        const team = flashSequence[sequenceIndex];
+        const teamEl = box.querySelector("#flash-team");
+        if (teamEl) teamEl.textContent = team.name;
+        sequenceIndex += 1;
+        flashTimer = setTimeout(showNextTeam, 200);
+      };
+
+      box.innerHTML = `
+        <div class="muted" style="font-size:12px;">第${flashRound}問 / 7問</div>
+        <div id="flash-team" style="font-size:21px;font-weight:900;min-height:1.5em;"></div>
+      `;
+      showNextTeam();
     }
 
     function startGame() {
@@ -530,7 +474,7 @@ export function mountReactionGame(container, sb = null) {
     }
 
     box?.querySelector("#flash-start")?.addEventListener("click", startGame);
-    bindTop10Prompt("flash", () => updateRankArea("flash", "④ フラッシュ記憶"));
+    bindTop10Prompt("flash7", () => updateRankArea("flash7", "③ フラッシュ記憶"));
   }
 
   window.addEventListener("cgp-scores-reset", () => {
