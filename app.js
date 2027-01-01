@@ -657,13 +657,23 @@ function fitBracketTeamNames() {
     if (!maxWidth) return;
     if (name.classList.contains("gp5-pref-label")) {
       const baseFontSize = Number(name.dataset.baseFontSize);
-      if (!baseFontSize) return;
+      const centerX = Number(name.dataset.badgeCenterX);
+      const centerY = Number(name.dataset.badgeCenterY);
+      const baseY = Number(name.dataset.baseY);
+      if (!baseFontSize || !name.getClientRects().length) return;
       name.setAttribute("font-size", String(baseFontSize));
-      const naturalWidth = Math.max(name.getComputedTextLength(), name.textContent.length * baseFontSize);
+      name.setAttribute("x", String(centerX));
+      name.setAttribute("y", String(baseY));
       const fittedWidth = Math.max(1, maxWidth - 5);
-      if (naturalWidth > fittedWidth) {
-        name.setAttribute("font-size", (baseFontSize * fittedWidth / naturalWidth).toFixed(2));
+      for (let i = 0; i < 3; i += 1) {
+        const naturalWidth = name.getBBox().width;
+        if (!naturalWidth || naturalWidth <= fittedWidth) break;
+        const currentFontSize = Number(name.getAttribute("font-size"));
+        name.setAttribute("font-size", (currentFontSize * fittedWidth / naturalWidth).toFixed(2));
       }
+      const box = name.getBBox();
+      name.setAttribute("x", (centerX + centerX - box.x - box.width / 2).toFixed(3));
+      name.setAttribute("y", (baseY + centerY - box.y - box.height / 2).toFixed(3));
       return;
     }
     name.removeAttribute("textLength");
@@ -1745,7 +1755,7 @@ function make(c,rows){
    shineClipDefs+=`<clipPath id="${clipId}" clipPathUnits="userSpaceOnUse"><rect x="${x}" y="${badgeY}" width="${badgeWidth}" height="${badgeHeight}" rx="${badgeHeight/2}"/></clipPath>`;
    output+=`<rect class="gp5-pref-badge" x="${x}" y="${badgeY}" width="${badgeWidth}" height="${badgeHeight}" rx="${badgeHeight/2}" fill="url(#gp-pref-${c}-${palette.id})" stroke="${palette.stroke}" stroke-width=".6"/>`;
    output+=`<g class="gp5-sheen-clip" clip-path="url(#${clipId})"><rect class="gp5-sheen gp5-pref-sheen" x="${x}" y="${badgeY-badgeHeight*.6}" width="${badgeWidth*.55}" height="${badgeHeight*2.2}" fill="url(#${c}-shine)"/></g>`;
-   output+=`<text class="gp5-pref-label" data-max-width="${badgeWidth}" data-base-font-size="${badgeSize}" x="${x+badgeWidth/2}" y="${baseline}" text-anchor="middle" fill="${palette.text}" font-size="${badgeSize}" font-weight="800">${esc(short)}</text>`;
+   output+=`<text class="gp5-pref-label" data-max-width="${badgeWidth}" data-base-font-size="${badgeSize}" data-badge-center-x="${x+badgeWidth/2}" data-badge-center-y="${badgeY+badgeHeight/2}" data-base-y="${baseline}" x="${x+badgeWidth/2}" y="${baseline}" text-anchor="middle" fill="${palette.text}" font-size="${badgeSize}" font-weight="800">${esc(short)}</text>`;
    textX=x+badgeWidth+2;
   }
   const nameWidth=Math.max(1,x+width-textX);
