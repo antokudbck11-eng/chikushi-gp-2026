@@ -482,6 +482,10 @@ function renderLeagueTablesSection(targetId, stageKey) {
   }
 
   if (stageKey === "league2") {
+    const firstLeagueMatches = matches.filter((m) => m.stage === "league1");
+    const firstLeagueComplete = firstLeagueMatches.length > 0 && firstLeagueMatches.every((m) =>
+      m.status === "done" && m.score_a != null && m.score_b != null
+    );
     const league2Groups = [
       { key: "1位", label: "1位リーグ", courtOnly: "A" },
       { key: "2位", label: "2位リーグ", courtOnly: "A" },
@@ -491,19 +495,22 @@ function renderLeagueTablesSection(targetId, stageKey) {
     ];
     const blocks = league2Groups.map((g) => {
       const teamNames = g.key === "3位"
-        ? ["A", "B", "C", "D"].map((group) => computeGroupStandings(group)[2]?.team).filter(Boolean)
+        ? (firstLeagueComplete
+          ? ["A", "B", "C", "D"].map((group) => computeGroupStandings(group)[2]?.team).filter(Boolean)
+          : [])
         : [...new Set(matches
           .filter((m) => m.stage === "league2" && m.group_name === g.key && (!g.courtOnly || m.court === g.courtOnly))
           .flatMap((m) => [m.team_a, m.team_b])
           .filter(Boolean))];
       const teamSet = new Set(teamNames);
-      const gMatches = matches.filter((m) =>
+      const leagueMatches = matches.filter((m) =>
         m.stage === "league2" &&
         m.group_name === g.key &&
-        (!g.courtOnly || m.court === g.courtOnly) &&
-        teamSet.has(m.team_a) &&
-        teamSet.has(m.team_b)
+        (!g.courtOnly || m.court === g.courtOnly)
       );
+      const gMatches = g.key === "3位" && firstLeagueComplete
+        ? leagueMatches.filter((m) => teamSet.has(m.team_a) && teamSet.has(m.team_b))
+        : leagueMatches;
       const rows = computeStandingsForTeams(teamNames, "league2", g.key, g.courtOnly);
       const doneCount = gMatches.filter((m) => m.status === "done").length;
       const badge = doneCount === gMatches.length && gMatches.length > 0 ? "確定" : `${doneCount}/${gMatches.length}試合`;
