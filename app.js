@@ -497,7 +497,7 @@ function renderLeagueTablesSection(targetId, stageKey) {
       const teamNames = g.key === "3位"
         ? (firstLeagueComplete
           ? ["A", "B", "C", "D"].map((group) => computeGroupStandings(group)[2]?.team).filter(Boolean)
-          : [])
+          : ["A3位", "B3位", "C3位", "D3位"])
         : [...new Set(matches
           .filter((m) => m.stage === "league2" && m.group_name === g.key && (!g.courtOnly || m.court === g.courtOnly))
           .flatMap((m) => [m.team_a, m.team_b])
