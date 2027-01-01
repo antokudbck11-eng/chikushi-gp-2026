@@ -87,9 +87,9 @@ const TOURNAMENT_PREF_STYLES = {
   "山口県": { id: "yamaguchi", colors: ["#4ade80", "#15803d", "#14532d"], stroke: "rgba(187,247,208,.75)", text: "#fff" },
   "宮崎県": { id: "miyazaki", colors: ["#fdba74", "#ea580c", "#7c2d12"], stroke: "rgba(254,215,170,.75)", text: "#fff" },
   "大分県": { id: "oita", colors: ["#f9a8d4", "#db2777", "#831843"], stroke: "rgba(251,207,232,.75)", text: "#fff" },
-  "佐賀県": { id: "saga", colors: ["#fef08a", "#eab308", "#854d0e"], stroke: "rgba(254,249,195,.85)", text: "#1e293b" },
-  "島根県": { id: "shimane", colors: ["#f1f5f9", "#94a3b8", "#475569"], stroke: "rgba(255,255,255,.85)", text: "#0f172a" },
-  "広島県": { id: "hiroshima", colors: ["#fde68a", "#d97706", "#78350f"], stroke: "rgba(254,243,199,.85)", text: "#1e1b08" },
+  "佐賀県": { id: "saga", colors: ["#fef08a", "#eab308", "#854d0e"], stroke: "rgba(254,249,195,.85)", text: "#fff" },
+  "島根県": { id: "shimane", colors: ["#f1f5f9", "#94a3b8", "#475569"], stroke: "rgba(255,255,255,.85)", text: "#fff" },
+  "広島県": { id: "hiroshima", colors: ["#fde68a", "#d97706", "#78350f"], stroke: "rgba(254,243,199,.85)", text: "#fff" },
   default: { id: "default", colors: ["#64748b", "#334155", "#64748b"], stroke: "rgba(255,255,255,.38)", text: "#fff" }
 };
 
@@ -388,7 +388,7 @@ function simulateAllMatches() {
         if(ref){const p=completed.get(+ref[1]);if(!p)return s;return ref[2]==="勝者"?p.winner:p.loser;}
         return second[s]||s;
       };
-      m.team_a=resolve(m.team_a);m.team_b=resolve(m.team_b);testFinish(m);
+      m.team_a=resolve(m.team_a);m.team_b=resolve(m.team_b);testFinishVpoint(m);
       completed.set(n,{winner:m.score_a>m.score_b?m.team_a:m.team_b,loser:m.score_a>m.score_b?m.team_b:m.team_a});
     }
   }
@@ -652,9 +652,20 @@ function visibleMatchStatus(m) {
   return next ? { text: "Live", cls: "live" } : { text: "予定", cls: "scheduled" };
 }
 function fitBracketTeamNames() {
-  document.querySelectorAll(".gp5 .gp5-team-name[data-max-width]").forEach(name => {
+  document.querySelectorAll(".gp5 .gp5-team-name[data-max-width], .gp5 .gp5-pref-label[data-max-width]").forEach(name => {
     const maxWidth = Number(name.dataset.maxWidth);
     if (!maxWidth) return;
+    if (name.classList.contains("gp5-pref-label")) {
+      const baseFontSize = Number(name.dataset.baseFontSize);
+      if (!baseFontSize) return;
+      name.setAttribute("font-size", String(baseFontSize));
+      const naturalWidth = Math.max(name.getComputedTextLength(), name.textContent.length * baseFontSize);
+      const fittedWidth = Math.max(1, maxWidth - 5);
+      if (naturalWidth > fittedWidth) {
+        name.setAttribute("font-size", (baseFontSize * fittedWidth / naturalWidth).toFixed(2));
+      }
+      return;
+    }
     name.removeAttribute("textLength");
     name.removeAttribute("lengthAdjust");
     const naturalWidth = name.getComputedTextLength();
@@ -1734,7 +1745,7 @@ function make(c,rows){
    shineClipDefs+=`<clipPath id="${clipId}" clipPathUnits="userSpaceOnUse"><rect x="${x}" y="${badgeY}" width="${badgeWidth}" height="${badgeHeight}" rx="${badgeHeight/2}"/></clipPath>`;
    output+=`<rect class="gp5-pref-badge" x="${x}" y="${badgeY}" width="${badgeWidth}" height="${badgeHeight}" rx="${badgeHeight/2}" fill="url(#gp-pref-${c}-${palette.id})" stroke="${palette.stroke}" stroke-width=".6"/>`;
    output+=`<g class="gp5-sheen-clip" clip-path="url(#${clipId})"><rect class="gp5-sheen gp5-pref-sheen" x="${x}" y="${badgeY-badgeHeight*.6}" width="${badgeWidth*.55}" height="${badgeHeight*2.2}" fill="url(#${c}-shine)"/></g>`;
-   output+=`<text class="gp5-pref-label" x="${x+badgeWidth/2}" y="${baseline}" text-anchor="middle" fill="${palette.text}" font-size="${badgeSize}" font-weight="800">${esc(short)}</text>`;
+   output+=`<text class="gp5-pref-label" data-max-width="${badgeWidth}" data-base-font-size="${badgeSize}" x="${x+badgeWidth/2}" y="${baseline}" text-anchor="middle" fill="${palette.text}" font-size="${badgeSize}" font-weight="800">${esc(short)}</text>`;
    textX=x+badgeWidth+2;
   }
   const nameWidth=Math.max(1,x+width-textX);
