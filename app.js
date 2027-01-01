@@ -307,6 +307,7 @@ const tabs = ["results", "rules", "teams", "schedule", "league1", "league2", "to
 function switchTab(tab) {
   document.querySelectorAll(".bottom-nav .tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   tabs.forEach((t) => document.getElementById(`panel-${t}`)?.classList.toggle("hidden", t !== tab));
+  scheduleFitNames();
 }
 document.querySelectorAll(".bottom-nav .tab").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
@@ -543,11 +544,12 @@ function fitMatchNames() {
   if (!ctx) return;
   document.querySelectorAll(".match-card .match-team-name").forEach(el => {
     const row = el.closest(".team-left");
-    if (!row) return;
+    if (!row || !row.clientWidth) return;
     el.style.cssText = "";
     const others = [...row.children].filter(x => x !== el);
     const gap = parseFloat(getComputedStyle(row).gap) || 2;
-    const available = Math.max(10, row.clientWidth - others.reduce((s,x)=>s+x.getBoundingClientRect().width,0) - gap * others.length - 2);
+    const available = row.clientWidth - others.reduce((s,x)=>s+x.getBoundingClientRect().width,0) - gap * others.length - 2;
+    if (available <= 0) return;
     const cs = getComputedStyle(row);
     let size = parseFloat(cs.fontSize) || 13;
     const measure = () => { ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`; return ctx.measureText(el.textContent).width; };
@@ -556,15 +558,57 @@ function fitMatchNames() {
     el.style.fontSize = size + "px";
     el.style.letterSpacing = "-.06em";
     // zoom reduces both the drawn text AND its occupied layout width,
-    // keeping the prefecture badge immediately after the team name.
+    // keeping the prefecture badge beside the team name.
     const ratio = Math.min(1, available / Math.max(1,width));
-    el.style.zoom = Math.max(.25,ratio);
+    el.style.zoom = Math.max(.7,ratio);
     el.style.flex = "0 0 auto";
     el.style.width = "max-content";
     el.style.maxWidth = "none";
   });
 }
-window.addEventListener("resize", () => requestAnimationFrame(fitMatchNames));
+
+function fitLabelToWidth(el, available, ctx) {
+  if (available <= 0) return;
+  el.style.cssText = "";
+  const cs = getComputedStyle(el);
+  const text = el.textContent || "";
+  const spacing = parseFloat(cs.letterSpacing) || 0;
+  let size = parseFloat(cs.fontSize) || 12;
+  const measure = () => {
+    ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+    return ctx.measureText(text).width + spacing * Math.max(0, text.length - 1);
+  };
+  let width = measure();
+  while (size > 9 && width > available) {
+    size = Math.max(9, size - .5);
+    width = measure();
+  }
+  el.style.fontSize = `${size}px`;
+  el.style.zoom = Math.max(.7, Math.min(1, available / Math.max(1, width)));
+  el.style.width = "max-content";
+  el.style.maxWidth = "none";
+}
+
+function fitLeagueTableNames() {
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) return;
+  document.querySelectorAll(".league-tables-slot .team-row-inline .team-name").forEach(el => {
+    const row = el.closest(".team-row-inline");
+    if (!row || !row.clientWidth) return;
+    const badge = row.querySelector(".pref-badge");
+    const badgeStyle = badge ? getComputedStyle(badge) : null;
+    const badgeWidth = badge ? badge.getBoundingClientRect().width + (parseFloat(badgeStyle.marginRight) || 0) : 0;
+    fitLabelToWidth(el, row.clientWidth - badgeWidth - 2, ctx);
+    el.style.flex = "0 0 auto";
+  });
+  document.querySelectorAll(".league-tables-slot .matrix-table th.matrix-team span").forEach(el => {
+    const cell = el.closest("th");
+    if (!cell || !cell.clientWidth) return;
+    const style = getComputedStyle(cell);
+    const available = cell.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0) - 2;
+    fitLabelToWidth(el, available, ctx);
+  });
+}
 function cardHtml(m, cls) {
   const done = m.status === "done" && m.score_a != null && m.score_b != null;
   const aWin = done && m.score_a > m.score_b;
@@ -905,7 +949,14 @@ function renderResults() {
       }
     });
   }
-  window.addEventListener("resize", () => requestAnimationFrame(fitTeamNames));
+  function scheduleFitNames() {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      fitMatchNames();
+      fitLeagueTableNames();
+      fitTeamNames();
+    }));
+  }
+  window.addEventListener("resize", scheduleFitNames);
   function renderTeams() {
     const el = document.getElementById("panel-teams");
     if (!el) return;
@@ -1061,7 +1112,7 @@ function renderAdmin() {
   renderRules();
   renderTeams();
   renderAdmin();
-  requestAnimationFrame(fitMatchNames);
+  scheduleFitNames();
 }
 
 async function load() {
