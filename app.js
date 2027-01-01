@@ -79,7 +79,7 @@ const prefBadge = (name) => {
   const p = prefMap.get(name);
   if (!p) return "";
   const attr = KNOWN_PREFS.has(p) ? ` data-pref="${p}"` : "";
-  return `<span class="pref-badge"${attr}>${p}</span>`;
+  return `<span class="pref-badge"${attr}>${p.replace(/県$/, "")}</span>`;
 };
 
 // Supabase
@@ -416,9 +416,9 @@ function buildStandingsCardHtml(title, rows, badgeText = "集計中") {
         <td>
           <div class="team-stack">
             <div class="team-row-inline">
+              ${prefBadge(r.team)}
               <span class="team-name">${r.team}</span>
             </div>
-            ${prefBadge(r.team)}
           </div>
         </td>
         <td class="num">${r.w}</td>
@@ -578,11 +578,11 @@ function cardHtml(m, cls) {
         <span class="match-status status-${displayStatus.cls}">${displayStatus.text}</span>
       </div>
       <div class="team-line">
-        <div class="team-left"><span class="match-team-name">${m.team_a}</span>${prefBadge(m.team_a)}${aWin ? `<span class="win-badge" aria-label="勝利">Win</span>` : ""}</div>
+        <div class="team-left">${prefBadge(m.team_a)}<span class="match-team-name">${m.team_a}</span>${aWin ? `<span class="win-badge" aria-label="勝利">Win</span>` : ""}</div>
         <span class="score-num ${aWin ? "win" : ""}">${m.score_a ?? "-"}</span>
       </div>
       <div class="team-line">
-        <div class="team-left"><span class="match-team-name">${m.team_b}</span>${prefBadge(m.team_b)}${bWin ? `<span class="win-badge" aria-label="勝利">Win</span>` : ""}</div>
+        <div class="team-left">${prefBadge(m.team_b)}<span class="match-team-name">${m.team_b}</span>${bWin ? `<span class="win-badge" aria-label="勝利">Win</span>` : ""}</div>
         <span class="score-num ${bWin ? "win" : ""}">${m.score_b ?? "-"}</span>
       </div>
     </div>
@@ -775,7 +775,7 @@ function renderPodiumBlock(title, items) {
     return `
       <div class="podium-card ${medalCls}">
         <div class="podium-rank">${icon} ${it.label}</div>
-                  <div class="podium-identity"><span class="podium-team">${it.team || ""}</span>${it.team ? prefBadge(it.team) : ""}</div>
+        <div class="podium-identity">${it.team ? prefBadge(it.team) : ""}<span class="podium-team">${it.team || ""}</span></div>
       </div>
     `;
   }).join("");
@@ -783,8 +783,8 @@ function renderPodiumBlock(title, items) {
   const restRows = rest.map((it) => `
     <div class="rank-list-row">
       <span class="rank-badge">${it.label}</span>
-      <span class="rank-team">${it.team || ""}</span>
       ${it.team ? prefBadge(it.team) : ""}
+      <span class="rank-team">${it.team || ""}</span>
     </div>
   `).join("");
 
@@ -909,7 +909,7 @@ function renderResults() {
   function renderTeams() {
     const el = document.getElementById("panel-teams");
     if (!el) return;
-    el.innerHTML = `<h2 class="section-heading">参加チーム一覧（全20チーム）</h2><div class="card team-list-card"><table class="teams-table"><thead><tr><th>No.</th><th>チーム名・県名</th><th>備考</th></tr></thead><tbody>${PDF_TEAM_ORDER.map((item,i) => `<tr><td class="team-number"><strong>${i+1}</strong></td><td class="team-one-line"><span class="team-label">${item.name}</span>${prefBadge(item.name)}</td><td class="team-note">${item.note.replace(/（/g, "<br>（")}</td></tr>`).join("")}</tbody></table></div>`;
+    el.innerHTML = `<h2 class="section-heading">参加チーム一覧（全20チーム）</h2><div class="card team-list-card"><table class="teams-table"><thead><tr><th>No.</th><th>チーム名・県名</th><th>備考</th></tr></thead><tbody>${PDF_TEAM_ORDER.map((item,i) => `<tr><td class="team-number"><strong>${i+1}</strong></td><td class="team-one-line">${prefBadge(item.name)}<span class="team-label">${item.name}</span></td><td class="team-note">${item.note.replace(/（/g, "<br>（")}</td></tr>`).join("")}</tbody></table></div>`;
     requestAnimationFrame(fitTeamNames);
   }
   function renderRules() {

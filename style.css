@@ -491,7 +491,7 @@ select.gp-select option {
   font-size: 13px;
 }
 
-.match-card .team-left > span:first-child {
+.match-card .team-left .match-team-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -607,9 +607,13 @@ select.gp-select option {
   overflow: hidden;
 }
 
+.team-row-inline .pref-badge { flex: 0 0 auto; margin-right: 4px; }
+
 .team-name {
   display: block;
-  width: 100%;
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -776,7 +780,8 @@ select.gp-select option {
   min-width: 44px;
 }
 :root[data-theme="light"] .rank-badge { color: #991b1b; }
-.rank-team { font-weight: 700; flex: 1; white-space: nowrap; letter-spacing: -0.03em; }
+.rank-list-row .pref-badge { flex: 0 0 auto; }
+.rank-team { font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -0.03em; }
 
 /* ② ドッジボール型ボタン */
 .dodge-ball-btn {
@@ -1035,7 +1040,7 @@ th.num, td.num { text-align: right; }
 .match-card .match-status.status-scheduled {background:transparent!important;color:var(--muted)!important;}
 @media(max-width:760px){.match-card .team-left{font-size:11px!important}.match-card .win-badge{width:14px!important;height:14px!important;min-width:14px!important;font-size:8px!important}.match-card .match-status{font-size:9px;padding:1px 4px}}
 
-/* Keep badges immediately after the fitted name, not in a fixed column */
+/* Keep badges beside the fitted names without a fixed column */
 .match-card .team-left {justify-content:flex-start!important;overflow:visible!important;gap:2px!important;}
 .match-card .match-team-name {flex:0 0 auto!important;width:max-content!important;max-width:none!important;white-space:nowrap!important;overflow:visible!important;transform:none!important;margin-right:0!important;}
 .match-card .win-badge {width:12px!important;height:12px!important;min-width:12px!important;max-width:12px!important;font-size:7px!important;line-height:1!important;margin:0!important;border-width:1px!important;}
@@ -1053,7 +1058,7 @@ th.num, td.num { text-align: right; }
 .match-card .team-line .team-left .win-badge {width:max-content!important;min-width:24px!important;max-width:none!important;height:15px!important;min-height:15px!important;max-height:15px!important;padding:0 5px!important;box-sizing:border-box!important;border-radius:4px!important;aspect-ratio:auto!important;font-size:9px!important;line-height:13px!important;white-space:nowrap!important;flex:0 0 auto!important;}
 @media(max-width:760px){.match-card .team-line .team-left .win-badge{width:max-content!important;min-width:24px!important;max-width:none!important;height:15px!important;min-height:15px!important;max-height:15px!important;border-radius:4px!important;padding:0 5px!important;font-size:9px!important;}}
 
-/* Podium: centered name and prefecture badge on one line */
+/* Podium: centered prefecture badge and name on one line */
 .podium-card { min-width:0; }
 .podium-identity { display:flex; align-items:center; justify-content:center; gap:5px; max-width:100%; min-width:0; overflow:hidden; }
 .podium-identity .podium-team { min-width:0; flex:0 1 auto; width:auto; font-size:clamp(9px,1.3vw,17px); overflow:hidden; text-overflow:clip; white-space:nowrap; }
