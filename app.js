@@ -981,7 +981,20 @@ function renderPodiumBlock(title, items) {
   const champion = top3[0];
   const podiumCards = champion ? `
     <div class="podium-card podium-first">
-      <div class="podium-first-icon" aria-hidden="true">🏆</div>
+      <span class="podium-crown-wrap" aria-hidden="true">
+        <span class="podium-crown-sparkle sparkle-one">✦</span>
+        <span class="podium-crown-sparkle sparkle-two">✦</span>
+        <span class="podium-crown-sparkle sparkle-three">✦</span>
+        <svg class="podium-first-icon" viewBox="0 0 48 48" focusable="false">
+          <path d="m8 13 9 8 7-13 7 13 9-8-4 21H12L8 13Z" fill="#f6bf45" stroke="#9f6416" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="m11 17 6 4 7-13 7 13 6-4-2 13H13l-2-13Z" fill="#ffd96c"/>
+          <circle cx="17" cy="23" r="2.2" fill="#63c5ed" stroke="#fff1b5" stroke-width=".7"/>
+          <circle cx="24" cy="20" r="2.4" fill="#ef6aa8" stroke="#fff1b5" stroke-width=".7"/>
+          <circle cx="31" cy="23" r="2.2" fill="#75d393" stroke="#fff1b5" stroke-width=".7"/>
+          <path d="M13 34h22v4H13z" fill="#d99523" stroke="#9f6416" stroke-width="1"/>
+          <path d="M16 39h16v3H16z" fill="#b9751b"/>
+        </svg>
+      </span>
       <div class="podium-first-details">
         <div class="podium-rank"><strong>${champion.label}</strong></div>
         <div class="podium-identity">${champion.team ? prefBadge(champion.team) : ""}<span class="podium-team">${champion.team || ""}</span></div>
