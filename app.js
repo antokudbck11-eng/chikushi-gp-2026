@@ -1875,7 +1875,7 @@ function fix(svg){if(svg.dataset.gpV8)return;svg.dataset.gpV8='1';
    t.setAttribute('font-size','7.2');
   }else{const x=+t.getAttribute('x');if(x>80)t.setAttribute('x',map(x).toFixed(2));}
  }
- const scoreX={36:106.7,37:106.7,38:130.7,39:130.7,40:130.7,41:130.7,44:154.7,45:154.7,50:178.7};
+ const scoreX={36:106.7,37:106.7,38:136.2,39:136.2,40:136.2,41:136.2,44:160.2,45:160.2,50:184.2};
  for(const score of svg.querySelectorAll('[data-score-match]')){
   const x=scoreX[+score.dataset.scoreMatch],role=score.dataset.scoreRole;
   const text=score.tagName.toLowerCase()==='text';
