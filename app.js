@@ -567,7 +567,7 @@ function fitMatchNames() {
   });
 }
 
-function fitLabelToWidth(el, available, ctx) {
+function fitLabelToWidth(el, available, ctx, wrapWhenNeeded = false) {
   if (available <= 0) return;
   el.style.cssText = "";
   const cs = getComputedStyle(el);
@@ -582,6 +582,17 @@ function fitLabelToWidth(el, available, ctx) {
   while (size > 9 && width > available) {
     size = Math.max(9, size - .5);
     width = measure();
+  }
+  if (wrapWhenNeeded && width * .7 > available) {
+    el.style.fontSize = `${size}px`;
+    el.style.flex = "1 1 auto";
+    el.style.width = "auto";
+    el.style.maxWidth = "100%";
+    el.style.zoom = "1";
+    el.style.whiteSpace = "normal";
+    el.style.overflowWrap = "anywhere";
+    el.style.textOverflow = "clip";
+    return;
   }
   el.style.fontSize = `${size}px`;
   el.style.zoom = Math.max(.7, Math.min(1, available / Math.max(1, width)));
@@ -598,15 +609,15 @@ function fitLeagueTableNames() {
     const badge = row.querySelector(".pref-badge");
     const badgeStyle = badge ? getComputedStyle(badge) : null;
     const badgeWidth = badge ? badge.getBoundingClientRect().width + (parseFloat(badgeStyle.marginRight) || 0) : 0;
-    fitLabelToWidth(el, row.clientWidth - badgeWidth - 2, ctx);
-    el.style.flex = "0 0 auto";
+    fitLabelToWidth(el, row.clientWidth - badgeWidth - 2, ctx, true);
+    if (el.style.whiteSpace !== "normal") el.style.flex = "0 0 auto";
   });
   document.querySelectorAll(".league-tables-slot .matrix-table th.matrix-team span").forEach(el => {
     const cell = el.closest("th");
     if (!cell || !cell.clientWidth) return;
     const style = getComputedStyle(cell);
     const available = cell.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0) - 2;
-    fitLabelToWidth(el, available, ctx);
+    fitLabelToWidth(el, available, ctx, true);
   });
 }
 function cardHtml(m, cls) {
