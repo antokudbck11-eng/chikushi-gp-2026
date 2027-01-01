@@ -1161,7 +1161,7 @@ function make(c,rows){
  return `<section class="gp5"><h3>${c==='A'?'GRAND PRIX':'CHALLENGE'} TOURNAMENT（${c}コート）</h3><div class="bracket5">${svg}</div><div class="below5"><h4>順位決定戦・振り分け戦（試合順）</h4><div class="cards5">${cards}</div></div></section>`;
 }
 async function update(){const el=document.getElementById('panel-tournament');if(!el)return;let data=[];try{const cfg=window.GP_CONFIG?.supabase;if(window.GP_TEST_MATCHES){data=window.GP_TEST_MATCHES;}else if(cfg&&window.supabase){const sb=window.supabase.createClient(cfg.url,cfg.anonKey);const {data:rows,error}=await sb.from('matches').select('*').eq('stage','tournament');if(error)throw error;data=rows||[];}}catch(e){console.warn('トーナメント',e);}el.innerHTML='<h2 class="section-heading">トーナメント表</h2>'+['A','B'].map(c=>make(c,data.filter(r=>r.court===c))).join('');}
-let busy=false;document.addEventListener('click',e=>{if(e.target.closest('[data-tab="tournament"]')&&!busy){busy=true;setTimeout(()=>update().finally(()=>busy=false),0);}});
+let busy=false;document.addEventListener('click',e=>{if(e.target.closest('[data-tab="tournament"]')&&!busy){const el=document.getElementById('panel-tournament');if(el)el.innerHTML='<h2 class="section-heading">トーナメント表</h2><p class="muted">読み込み中...</p>';busy=true;setTimeout(()=>update().finally(()=>busy=false),0);}});
 })();
 
 
