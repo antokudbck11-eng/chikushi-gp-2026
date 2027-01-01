@@ -1122,7 +1122,7 @@ th.num, td.num { text-align: right; }
 @media(max-width:760px){.podium-identity .podium-team{font-size:clamp(9px,3.5vw,17px)}}
 .podium-first .podium-identity { justify-content:flex-start; }
 .podium-first .podium-identity { font-size:clamp(18px,4vw,30px); }
-.podium-first .podium-identity .pref-badge { font-size:inherit; padding:2px 6px; }
+.podium-first .podium-identity .pref-badge { font-size:17px; padding:2px 5px; }
 .podium-first .podium-identity .podium-team { font-size:inherit; white-space:normal; overflow-wrap:anywhere; }
 .podium-place .podium-identity { justify-content:flex-start; }
 .podium-place .podium-identity { font-size:17px; }
@@ -1131,5 +1131,6 @@ th.num, td.num { text-align: right; }
 @media(max-width:760px) {
   .podium-first .podium-identity .podium-team { font-size:clamp(16px,6vw,24px); }
   .podium-first .podium-identity { font-size:clamp(16px,6vw,24px); }
+  .podium-first .podium-identity .pref-badge { font-size:16px; }
   .podium-place .podium-identity { font-size:16px; }
 }
