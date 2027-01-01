@@ -1898,7 +1898,9 @@ function fixSvg(svg){if(svg.dataset.gpV6)return;svg.dataset.gpV6='1';
     }else if(el.tagName.toLowerCase()==='rect'){
       if(el.classList.contains('gp5-pref-badge'))continue;
       const x=+el.getAttribute('x'),w=+el.getAttribute('width');
-      if(x===319){ // Gold and silver: same width as left entrant boxes.
+      if(el.classList.contains('gp5-champion-aura')){
+        el.setAttribute('x','273');el.setAttribute('width','100');
+      }else if(x===319){ // Gold and silver: same width as left entrant boxes.
         el.setAttribute('x','275');el.setAttribute('width','96');
       }else if(x===1){ // Left seed boxes retain their original size.
       }else{el.setAttribute('x',oldToNew(x).toFixed(2));}
